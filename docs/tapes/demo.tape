@@ -6,10 +6,10 @@ Set Width 1280
 Set Height 720
 Set Padding 24
 Set WindowBar Colorful
-Set Theme {"name": "Transfigure", "black": "#15151C", "red": "#F87171", "green": "#4ADE80", "yellow": "#FACC15", "blue": "#38BDF8", "magenta": "#8B7CFF", "cyan": "#38BDF8", "white": "#E6E6EB", "brightBlack": "#8A8A96", "brightRed": "#F87171", "brightGreen": "#4ADE80", "brightYellow": "#FACC15", "brightBlue": "#38BDF8", "brightMagenta": "#A99BFF", "brightCyan": "#7DD3FC", "brightWhite": "#FFFFFF", "background": "#0B0B0F", "foreground": "#E6E6EB", "selection": "#24203F", "cursor": "#8B7CFF"}
+Set Theme {"name": "Transfigure", "black": "#14161B", "red": "#F87171", "green": "#10B981", "yellow": "#FBBF24", "blue": "#60A5FA", "magenta": "#F97316", "cyan": "#2DD4BF", "white": "#F3F4F6", "brightBlack": "#9CA3AF", "brightRed": "#FCA5A5", "brightGreen": "#34D399", "brightYellow": "#FCD34D", "brightBlue": "#93C5FD", "brightMagenta": "#FB923C", "brightCyan": "#5EEAD4", "brightWhite": "#FFFFFF", "background": "#0D0E11", "foreground": "#F3F4F6", "selection": "#2A2D35", "cursor": "#F97316"}
 Set TypingSpeed 40ms
 Hide
-Type `export PS1='\[\e[38;2;139;124;255m\]❯\[\e[0m\] ' TFG_CONFIG_DIR=$(mktemp -d) TFG_TOOLS_PATH=/nonexistent COLORTERM=truecolor PATH="$PWD/target/release:$PATH"; D=$(mktemp -d); cp -R Checkpoints/M3/samples/photo.png Checkpoints/M3/samples/data.json Checkpoints/M3/samples/site "$D"; cd "$D"; echo '{"app":"Transfigure","tags":["convert","compress"],"stars":42}' > data.json; tfg config >/dev/null 2>&1; clear` Enter
+Type `export PS1='\[\e[38;2;249;115;22m\]❯\[\e[0m\] ' TFG_CONFIG_DIR=$(mktemp -d) TFG_TOOLS_PATH=/nonexistent COLORTERM=truecolor PATH="$PWD/target/release:$PATH"; D=$(mktemp -d); cp -R Checkpoints/M3/samples/photo.png Checkpoints/M3/samples/data.json Checkpoints/M3/samples/site "$D"; cd "$D"; echo '{"app":"Transfigure","tags":["convert","compress"],"stars":42}' > data.json; tfg config >/dev/null 2>&1; clear` Enter
 Sleep 1s
 Show
 Type "tfg photo.png photo.webp"

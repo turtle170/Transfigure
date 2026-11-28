@@ -123,7 +123,7 @@ Within each kind, every format converts to every other. Run `tfg formats` for th
 
 <img src="docs/assets/bench.gif" alt="tfg against macOS sips and tar on the same files" width="760">
 
-On an Apple Silicon Mac, against the tools that ship with macOS: 40 photos to JPEG in 0.04 s (`sips`: 0.66 s), and a 216 MB folder to tar.gz in 2.0 s (`tar -czf`: 4.1 s), with a slightly smaller archive. Both archives extract to identical files. Re-record with `vhs docs/tapes/bench.tape`.
+On an Apple Silicon Mac, against the tools that ship with macOS: 40 photos to JPEG in 0.06 s (`sips`: 0.58 s), and a 216 MB folder to tar.gz in 2.0 s (`tar -czf`: 4.2 s), with a slightly smaller archive. Both archives extract to identical files. Re-record with `vhs docs/tapes/bench.tape`.
 
 ## Build from source
 

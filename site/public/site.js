@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         await navigator.clipboard.writeText(text);
         button.textContent = "Copied";
+        button.classList.add("done");
       } catch {
         button.textContent = "Press Ctrl+C";
         const range = document.createRange();
@@ -28,13 +29,43 @@ document.addEventListener("DOMContentLoaded", () => {
         getSelection().removeAllRanges();
         getSelection().addRange(range);
       }
-      setTimeout(() => (button.textContent = "Copy"), 1800);
+      setTimeout(() => {
+        button.textContent = "Copy";
+        button.classList.remove("done");
+      }, 1800);
     });
     block.append(button);
   }
 
+  // Install command bar: pick a package manager, copy the command.
+  for (const bar of document.querySelectorAll("[data-cmdbar]")) {
+    const text = bar.querySelector("[data-cmd-text]");
+    const copy = bar.querySelector("[data-copy-cmd]");
+    const choices = [...bar.querySelectorAll("[data-cmd]")];
+    const pick = (b) => {
+      for (const c of choices) c.setAttribute("aria-selected", String(c === b));
+      text.textContent = b.dataset.cmd;
+    };
+    choices.forEach((b) => b.addEventListener("click", () => pick(b)));
+    if (/Windows/.test(navigator.userAgent)) pick(choices.find((b) => b.textContent === "scoop") || choices[0]);
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text.textContent);
+        copy.textContent = "Copied";
+        copy.classList.add("done");
+      } catch {
+        getSelection().selectAllChildren(text);
+        copy.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => {
+        copy.textContent = "Copy";
+        copy.classList.remove("done");
+      }, 1800);
+    });
+  }
+
   // Download tabs, opening on the visitor's system.
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
   if (tabs.length) {
     const select = (tab, focus) => {
       for (const t of tabs) {

@@ -3,35 +3,73 @@ description: Transfigure (tfg) is a fast, local, open-source tool that converts 
 ---
 <section class="hero">
   <div class="wrap">
-    <h1>Point it at a file.<br>Say what you want.</h1>
-    <p class="lede">Transfigure is one fast, local, open-source command that converts anything to anything, and compresses and extracts whatever's left.</p>
+    <p class="eyebrow">tfg · open source · written in Rust</p>
+    <h1>Convert anything to anything. <span class="dim">One command, on your machine.</span></h1>
+    <p class="lede">Point <code>tfg</code> at a file and say what you want. Images, data, archives, video, audio and documents, from the command line or a terminal UI.</p>
+
+    <div class="cmdbar" data-cmdbar>
+      <div class="cmdtabs" role="tablist" aria-label="Install with">
+        <button role="tab" aria-selected="true" data-cmd="brew install turtle170/tap/transfigure">brew</button>
+        <button role="tab" aria-selected="false" data-cmd="cargo install --locked transfigure">cargo</button>
+        <button role="tab" aria-selected="false" data-cmd="scoop bucket add turtle170 https://github.com/turtle170/scoop-bucket; scoop install transfigure">scoop</button>
+        <button role="tab" aria-selected="false" data-cmd="curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh">curl</button>
+      </div>
+      <div class="cmdline"><span class="sigil">$</span><code data-cmd-text>brew install turtle170/tap/transfigure</code><button class="copy" type="button" data-copy-cmd>Copy</button></div>
+    </div>
+
     <div class="cta">
-      <a class="btn primary" href="/download">Download <span class="version" data-latest-version></span></a>
-      <a class="btn" href="/features">See what it does</a>
+      <a class="btn primary" href="/download">Download</a>
+      <a class="btn" href="https://github.com/turtle170/Transfigure"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 01.67.42l1.88 3.8 4.2.61a.75.75 0 01.41 1.28l-3.04 2.96.72 4.18a.75.75 0 01-1.09.79L8 12.33l-3.75 1.97a.75.75 0 01-1.09-.79l.72-4.18L.84 6.36a.75.75 0 01.41-1.28l4.2-.61L7.33.67A.75.75 0 018 .25z"/></svg>Star on GitHub</a>
+      <a class="btn" href="/features">What it does</a>
     </div>
   </div>
 </section>
 
-<section style="padding-top:8px">
+<section>
   <div class="wrap">
     <figure>
-      <div class="terminal"><img src="/assets/demo.gif" width="1280" height="720" alt="A terminal running tfg: photo.png becomes photo.webp, data.json becomes YAML, a folder is compressed to tar.zst, then the terminal UI converts a photo to AVIF and a JSON file to TOML."></div>
-      <figcaption>The command line and the terminal UI, recorded live.</figcaption>
+      <div class="terminal">
+        <img src="/assets/demo.gif" width="1280" height="720" alt="A terminal running tfg: photo.png becomes photo.webp, data.json becomes YAML, a folder is compressed to tar.zst, then the terminal UI converts a photo to AVIF and a JSON file to TOML.">
+      </div>
+      <figcaption>The command line and the terminal UI, recorded live with VHS.</figcaption>
     </figure>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <h2>One command, one syntax</h2>
+    <h2>One syntax for every format</h2>
     <p class="sub">No more remembering whether it's <code>convert</code>, <code>ffmpeg -i</code>, <code>tar -czvf</code> or <code>7z a</code>.</p>
-    <div class="code"><pre><span class="prompt">$</span> tfg vacation.heic vacation.png        <span class="c"># formats come from the extensions</span>
-<span class="prompt">$</span> tfg *.png --to webp -o web/          <span class="c"># batch, in parallel</span>
-<span class="prompt">$</span> tfg config.yaml config.json          <span class="c"># data formats too</span>
-<span class="prompt">$</span> tfg talk.mov talk.mp4                <span class="c"># video, audio and documents via ffmpeg, pandoc …</span>
-<span class="prompt">$</span> tfg compress my-project/ --as tar.zst
-<span class="prompt">$</span> tfg extract backup.7z
-<span class="prompt">$</span> tfg                                  <span class="c"># or open the terminal UI</span></pre></div>
+    <div class="code"><pre><span class="prompt">$ </span>tfg vacation.heic vacation.png       <span class="c"># formats come from the extensions</span>
+<span class="prompt">$ </span>tfg *.png --to webp -o web/          <span class="c"># batch, in parallel</span>
+<span class="prompt">$ </span>tfg config.yaml config.json          <span class="c"># data formats too</span>
+<span class="prompt">$ </span>tfg talk.mov talk.mp4                <span class="c"># video, audio and docs via ffmpeg, pandoc …</span>
+<span class="prompt">$ </span>tfg compress my-project/ --as tar.zst
+<span class="prompt">$ </span>tfg extract backup.7z
+<span class="prompt">$ </span>tfg                                  <span class="c"># or open the terminal UI</span></pre></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Fast</h2>
+    <p class="sub">Apple Silicon Mac, same files, against the tools that ship with macOS.</p>
+    <div class="bench">
+      <div class="row">
+        <div class="task">40 photos → JPEG</div>
+        <div class="times"><span class="ours">0.06s</span><span class="theirs">sips 0.58s</span><span class="speed">10× faster</span></div>
+      </div>
+      <div class="row">
+        <div class="task">216 MB folder → <span class="ext">.tar.gz</span></div>
+        <div class="times"><span class="ours">2.0s</span><span class="theirs">tar 4.2s</span><span class="speed">2× faster</span></div>
+      </div>
+    </div>
+    <figure>
+      <div class="terminal">
+        <img src="/assets/bench.gif" width="1280" height="720" loading="lazy" alt="Benchmark recording: tfg converts 40 photos to JPEG in about 0.06 seconds versus 0.58 seconds for sips, and compresses a 216 MB folder to tar.gz in about 2.0 seconds versus 4.2 seconds for tar.">
+      </div>
+      <figcaption>Both archives extract to identical files. Re-run it yourself with <code>vhs docs/tapes/bench.tape</code>.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -40,32 +78,12 @@ description: Transfigure (tfg) is a fast, local, open-source tool that converts 
     <h2>Why Transfigure</h2>
     <p class="sub">Small, fast, and careful with your files.</p>
     <div class="grid">
-      <div class="card"><div class="icon">🧭</div><h3>It finds the route</h3><p>Formats are nodes in a graph and converters are edges. tfg chains steps, like <code>md → docx → pdf</code>, and picks the least lossy path.</p></div>
-      <div class="card"><div class="icon">🔎</div><h3>Honest about quality</h3><p>Every lossy step is flagged before it runs. Never silently.</p></div>
-      <div class="card"><div class="icon">🛡️</div><h3>Safe by default</h3><p>Never overwrites, writes atomically, cleans up after Ctrl+C, and blocks zip-slip on extract.</p></div>
-      <div class="card"><div class="icon">🔋</div><h3>Batteries included</h3><p>Images, data and archives are built in. Video, audio and documents use ffmpeg, pandoc or LibreOffice, and tfg offers to install them.</p></div>
-      <div class="card"><div class="icon">🔒</div><h3>Local and private</h3><p>Pure Rust, no cloud, no telemetry. Photo location data is stripped from what it writes.</p></div>
-      <div class="card"><div class="icon">🧩</div><h3>Scriptable</h3><p><code>--json</code> output, stable exit codes, and no prompts when there's no terminal.</p></div>
+      <div class="card"><span class="tag">routing</span><h3>It finds the route</h3><p>Formats are nodes in a graph, converters are edges. tfg chains steps like <code>md → docx → pdf</code> and picks the least lossy path.</p></div>
+      <div class="card"><span class="tag">quality</span><h3>Honest about loss</h3><p>Every lossy step is flagged before it runs. Never silently.</p></div>
+      <div class="card"><span class="tag">safety</span><h3>Safe by default</h3><p>Never overwrites, writes atomically, cleans up after Ctrl+C, blocks zip-slip on extract.</p></div>
+      <div class="card"><span class="tag">tools</span><h3>Batteries included</h3><p>Images, data and archives are built in. Video, audio and documents use ffmpeg, pandoc or LibreOffice, and tfg offers to install them.</p></div>
+      <div class="card"><span class="tag">privacy</span><h3>Local and private</h3><p>No cloud, no telemetry. Photo location data is stripped from what it writes.</p></div>
+      <div class="card"><span class="tag">scripting</span><h3>Scriptable</h3><p><code>--json</code> output, stable exit codes, and no prompts without a terminal.</p></div>
     </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <h2>Fast</h2>
-    <p class="sub">Measured on an Apple Silicon Mac against the tools that ship with macOS, on the same files.</p>
-    <figure>
-      <div class="terminal"><img src="/assets/bench.gif" width="1280" height="720" loading="lazy" alt="Benchmark: converting 40 photos to JPEG took 0.66 seconds with macOS sips and 0.04 seconds with tfg. Compressing a 216 MB folder to tar.gz took 4.1 seconds with tar and 2.0 seconds with tfg, with a slightly smaller result."></div>
-      <figcaption>40 photos to JPEG: about 15× faster than <code>sips</code>. A 216 MB folder to tar.gz: about 2× faster than <code>tar</code>.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section>
-  <div class="wrap" style="text-align:center">
-    <h2>Get it in one line</h2>
-    <p class="sub">macOS, Linux and Windows. No admin rights needed.</p>
-    <div class="code" style="max-width:760px;margin-inline:auto;text-align:left"><pre>curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh</pre></div>
-    <div class="cta"><a class="btn primary" href="/download">All download options</a></div>
   </div>
 </section>

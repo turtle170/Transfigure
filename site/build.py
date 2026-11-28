@@ -24,7 +24,7 @@ NAV = [
     ("feedback", "/feedback", "Feedback"),
 ]
 
-LOGO = """<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a99bff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="8" fill="#15151c" stroke="url(#g)" stroke-width="2"/><path d="M9 11h14M16 11v12" stroke="url(#g)" stroke-width="3" stroke-linecap="round"/><path d="M19 19l4 4-4 4" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1 -4)"/></svg>"""
+LOGO = """<svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="forge" gradientUnits="userSpaceOnUse" x1="124" y1="382" x2="900" y2="648"><stop offset="0" stop-color="#FDBA74"/><stop offset=".45" stop-color="#F97316"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs><rect x="16" y="16" width="992" height="992" rx="216" fill="#14161B"/><rect x="20" y="20" width="984" height="984" rx="212" fill="none" stroke="#2E3138" stroke-width="16"/><rect x="124" y="382" width="260" height="260" rx="26" fill="url(#forge)"/><path d="M432 512H556" stroke="url(#forge)" stroke-width="56" stroke-linecap="round"/><path d="M518 458L572 512 518 566" fill="none" stroke="url(#forge)" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/><circle cx="764" cy="512" r="136" fill="url(#forge)"/></svg>"""
 
 GITHUB = """<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>"""
 
@@ -44,9 +44,11 @@ def layout(name: str, title: str, description: str, body: str) -> str:
 <meta name="description" content="{description}">
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{description}">
-<meta property="og:image" content="/assets/demo.gif">
-<meta name="theme-color" content="#0b0b0f">
+<meta property="og:image" content="/assets/icon-512.png">
+<meta name="theme-color" content="#0d0e11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
 <link rel="stylesheet" href="/style.css">
 <script src="/site.js" defer></script>
 </head>
@@ -54,7 +56,7 @@ def layout(name: str, title: str, description: str, body: str) -> str:
 <a class="skip" href="#main">Skip to content</a>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="/">{LOGO}<span>Transfigure</span></a>
+    <a class="brand" href="/">{LOGO}<span>Transfigure</span><span class="ver" data-latest-version>v0.1.0</span></a>
     <nav class="main" aria-label="Main">
 {nav}
       <a class="gh-link" href="{REPO}">{GITHUB}<span>GitHub</span></a>
@@ -85,12 +87,13 @@ def main() -> None:
         print(f"built {out.relative_to(ROOT.parent)}")
     assets = PUBLIC / "assets"
     assets.mkdir(exist_ok=True)
+    docs = ROOT.parent / "docs" / "assets"
     for gif in ("demo.gif", "bench.gif"):
-        src = ROOT.parent / "docs" / "assets" / gif
-        if src.exists():
-            shutil.copy2(src, assets / gif)
-    (PUBLIC / "favicon.svg").write_text(LOGO.replace(' aria-hidden="true"', ' xmlns="http://www.w3.org/2000/svg"'))
-
+        if (docs / gif).exists():
+            shutil.copy2(docs / gif, assets / gif)
+    for size in (32, 180, 192, 512):
+        shutil.copy2(docs / "icon" / f"icon-{size}.png", assets / f"icon-{size}.png")
+    shutil.copy2(docs / "icon" / "icon.svg", PUBLIC / "favicon.svg")
 
 if __name__ == "__main__":
     main()
