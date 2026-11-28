@@ -1,0 +1,179 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds every target, tests the installers against the fresh
+# archives, and publishes a GitHub release with the archives, checksums, install scripts,
+# Homebrew formula and Scoop manifest.
+#
+# Running it by hand (workflow_dispatch) does everything except publish, so the pipeline can
+# be checked without making a release.
+#
+# Updating turtle170/homebrew-tap and turtle170/scoop-bucket happens only when the
+# PACKAGING_TOKEN secret is set (a token with write access to those two repos).
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, musl: true }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, musl: true }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: musl toolchain
+        if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: build
+        shell: bash
+        run: cargo build --release --locked --target ${{ matrix.target }} --bin tfg --bin transfigure
+      - name: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="transfigure-${{ matrix.target }}"
+          mkdir -p "dist/$name"
+          ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
+          for b in tfg transfigure; do cp "target/${{ matrix.target }}/release/$b$ext" "dist/$name/"; done
+          cp README.md LICENSE "dist/$name/"
+          cd dist
+          if [[ -n "$ext" ]]; then
+            7z a -tzip -bso0 "$name.zip" "$name"
+            file="$name.zip"
+          else
+            tar -czf "$name.tar.gz" "$name"
+            file="$name.tar.gz"
+          fi
+          if command -v sha256sum >/dev/null; then sha256sum "$file" > "$file.sha256"; else shasum -a 256 "$file" > "$file.sha256"; fi
+          cat "$file.sha256"
+          rm -rf "$name"
+      - name: smoke test
+        if: matrix.target != 'x86_64-apple-darwin' || runner.arch == 'X64'
+        shell: bash
+        run: |
+          ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
+          "target/${{ matrix.target }}/release/tfg$ext" --version
+          echo '{"ok": true}' > a.json
+          "target/${{ matrix.target }}/release/tfg$ext" a.json a.yaml && cat a.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  installers:
+    name: test installer (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: serve the archives locally
+        shell: bash
+        run: |
+          cd dist && ls -l
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+      - name: install with installer.sh
+        if: runner.os != 'Windows'
+        run: |
+          export TFG_DOWNLOAD_URL=http://127.0.0.1:8765 TFG_INSTALL_DIR="$RUNNER_TEMP/bin"
+          sh packaging/installer.sh
+          "$RUNNER_TEMP/bin/tfg" --version
+          "$RUNNER_TEMP/bin/transfigure" formats | head -3
+          # A tampered checksum must stop the install.
+          mkdir -p "$RUNNER_TEMP/bad" && cp dist/* "$RUNNER_TEMP/bad/"
+          for f in "$RUNNER_TEMP"/bad/*.sha256; do echo "0000  x" > "$f"; done
+          if TFG_DOWNLOAD_URL="file://$RUNNER_TEMP/bad" TFG_INSTALL_DIR="$RUNNER_TEMP/bin2" sh packaging/installer.sh; then
+            echo "installer accepted a bad checksum"; exit 1
+          fi
+      - name: install with installer.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:TFG_DOWNLOAD_URL = 'http://127.0.0.1:8765'
+          $env:TFG_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'bin'
+          ./packaging/installer.ps1
+          & (Join-Path $env:TFG_INSTALL_DIR 'tfg.exe') --version
+          & (Join-Path $env:TFG_INSTALL_DIR 'transfigure.exe') formats | Select-Object -First 3
+          $p = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($p -notlike "*$($env:TFG_INSTALL_DIR)*") { throw 'installer did not add itself to PATH' }
+
+  release:
+    name: publish
+    needs: [build, installers]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: version
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"; else v="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: formula, manifest and install scripts
+        run: |
+          python3 packaging/render.py "${{ steps.v.outputs.version }}" dist
+          cp packaging/installer.sh dist/transfigure-installer.sh
+          cp packaging/installer.ps1 dist/transfigure-installer.ps1
+          (cd dist && sha256sum transfigure-* > SHA256SUMS && cat SHA256SUMS)
+          ruby -c dist/transfigure.rb
+          python3 -m json.tool dist/transfigure.json > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: dist/*
+      - name: publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          pre=""; [[ "$tag" == *-* ]] && pre="--prerelease"
+          notes="$(awk -v v="## ${tag#v}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md | tail -n +2)"
+          gh release create "$tag" dist/* --title "Transfigure $tag" --notes "${notes:-See CHANGELOG.md}" $pre
+      - name: update the Homebrew tap and Scoop bucket
+        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-')
+        env:
+          TOKEN: ${{ secrets.PACKAGING_TOKEN }}
+        run: |
+          if [[ -z "$TOKEN" ]]; then echo "PACKAGING_TOKEN not set; skipping tap and bucket"; exit 0; fi
+          v="${{ steps.v.outputs.version }}"
+          git config --global user.name "transfigure-release"
+          git config --global user.email "transfigure-release@users.noreply.github.com"
+          git clone "https://x-access-token:$TOKEN@github.com/turtle170/homebrew-tap.git" tap
+          mkdir -p tap/Formula && cp dist/transfigure.rb tap/Formula/
+          (cd tap && git add -A && git commit -m "transfigure $v" && git push)
+          git clone "https://x-access-token:$TOKEN@github.com/turtle170/scoop-bucket.git" bucket
+          mkdir -p bucket/bucket && cp dist/transfigure.json bucket/bucket/
+          (cd bucket && git add -A && git commit -m "transfigure $v" && git push)
