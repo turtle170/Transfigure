@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.0.3"
+version = "0.0.4"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
@@ -11,10 +11,10 @@ repository = "https://github.com/turtle170/Transfigure"
 authors = ["turtle170"]
 
 [workspace.dependencies]
-tfg-core = { path = "crates/tfg-core", version = "0.0.3" }
-tfg-formats = { path = "crates/tfg-formats", version = "0.0.3" }
-tfg-cli = { path = "crates/tfg-cli", version = "0.0.3" }
-tfg-tui = { path = "crates/tfg-tui", version = "0.0.3" }
+tfg-core = { path = "crates/tfg-core", version = "0.0.4" }
+tfg-formats = { path = "crates/tfg-formats", version = "0.0.4" }
+tfg-cli = { path = "crates/tfg-cli", version = "0.0.4" }
+tfg-tui = { path = "crates/tfg-tui", version = "0.0.4" }
 clap = { version = "4", features = ["derive"] }
 anyhow = "1"
 thiserror = "2"

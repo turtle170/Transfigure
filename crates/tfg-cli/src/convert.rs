@@ -113,6 +113,15 @@ fn offer_missing_tools(
     target: &'static Format,
 ) -> anyhow::Result<()> {
     if !ctx.config.tools.auto_detect {
+        let helps = inputs.iter().filter_map(|i| detect(i).ok()).any(|from| {
+            from.id != target.id && tfg_formats::missing_tools(&ctx.engine, from, target).is_some()
+        });
+        if helps {
+            ctx.ui.note(
+                "tools.auto_detect is off, so tfg isn't using ffmpeg, pandoc, LibreOffice or ImageMagick \
+                 (turn it on with `tfg config set tools.auto_detect true`)",
+            );
+        }
         return Ok(());
     }
     let mut needed: Vec<&'static tfg_formats::external::tools::Tool> = Vec::new();
