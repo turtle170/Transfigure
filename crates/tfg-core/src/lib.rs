@@ -1,6 +1,14 @@
-//! Transfigure core: the format registry, conversion graph and job runner.
-//!
-//! Milestone M0 only provides build metadata; the registry and graph arrive in M1.
+//! Transfigure core: the format registry, conversion graph, engine, jobs and config.
+
+pub mod config;
+pub mod convert;
+pub mod format;
+pub mod graph;
+pub mod job;
+
+pub use convert::{BoxError, Converter, EdgeSpec, Engine, Error, Options, Quality};
+pub use format::{Category, Format};
+pub use graph::{Edge, Route};
 
 /// The Transfigure version, taken from the workspace `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -11,12 +19,12 @@ pub const NAME: &str = "Transfigure";
 /// One-line description shown in `--help`.
 pub const TAGLINE: &str = "Anything-to-anything converter, compressor and decompressor";
 
-/// The target triple this binary was built for, e.g. `aarch64-apple-darwin`.
+/// The platform this binary was built for, e.g. `aarch64-macos`.
 pub fn target() -> String {
     format!("{}-{}", std::env::consts::ARCH, std::env::consts::OS)
 }
 
-/// The long version string printed by `tfg --version`.
+/// The long version string, e.g. `Transfigure 0.1.0 (aarch64-macos)`.
 pub fn long_version() -> String {
     format!("{NAME} {VERSION} ({})", target())
 }

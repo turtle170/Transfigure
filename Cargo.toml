@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "Apache-2.0"
 repository = "https://github.com/turtle170/Transfigure"
 authors = ["turtle170"]
@@ -16,6 +16,33 @@ tfg-formats = { path = "crates/tfg-formats", version = "0.0.1" }
 tfg-cli = { path = "crates/tfg-cli", version = "0.0.1" }
 tfg-tui = { path = "crates/tfg-tui", version = "0.0.1" }
 clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+thiserror = "2"
+infer = "0.22"
+rayon = "1.12"
+tempfile = "3"
+walkdir = "2.5"
+indicatif = "0.18"
+ctrlc = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+toml = "1"
+csv = "1.4"
+quick-xml = "0.42"
+ron = "0.12"
+rmp-serde = "1.3"
+ciborium = "0.2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "tiff", "ico", "webp", "avif", "qoi", "tga", "pnm", "rayon"] }
+zip = { version = "9", default-features = false, features = ["deflate", "bzip2", "zstd", "time"] }
+tar = "0.4"
+flate2 = "1"
+zstd = { version = "0.14", features = ["zstdmt"] }
+liblzma = { version = "0.4", features = ["static"] }
+bzip2 = "0.6"
+lz4_flex = "0.14"
+brotli = "9"
+sevenz-rust2 = "0.27"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

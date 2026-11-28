@@ -1,13 +1,22 @@
 //! Transfigure command-line interface.
-//!
-//! M0 defines the full command surface so `--help` is accurate; each command
-//! reports which milestone implements it.
 
-use std::path::PathBuf;
+mod archive_cmd;
+mod convert;
+mod inspect;
+mod ui;
+
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::LazyLock;
 
 use clap::{Parser, Subcommand};
+use tfg_core::config::{Config, config_path};
+use tfg_core::{Engine, Options, Quality};
+
+pub use ui::Ui;
+
+/// Exit code for commands that are defined but not implemented yet.
+pub const EXIT_NOT_IMPLEMENTED: u8 = 3;
 
 /// `tfg --version` output: version, target, and the backends compiled in.
 pub static LONG_VERSION: LazyLock<String> = LazyLock::new(|| {
@@ -20,9 +29,6 @@ pub static LONG_VERSION: LazyLock<String> = LazyLock::new(|| {
     )
 });
 
-/// Exit code for commands that are defined but not implemented yet.
-pub const EXIT_NOT_IMPLEMENTED: u8 = 3;
-
 #[derive(Debug, Parser)]
 #[command(
     name = "tfg",
@@ -30,7 +36,16 @@ pub const EXIT_NOT_IMPLEMENTED: u8 = 3;
     version = tfg_core::VERSION,
     long_version = LONG_VERSION.as_str(),
     about = tfg_core::TAGLINE,
-    after_help = "Run `tfg` with no arguments to open the terminal UI."
+    after_help = "\
+Examples:
+  tfg photo.heic photo.png          convert, formats taken from the extensions
+  tfg *.png --to webp -o out/       batch convert into a folder
+  tfg data.json data.yaml           data formats too (yaml, toml, csv, xml …)
+  tfg compress site/ --as tar.zst   pack a folder
+  tfg extract backup.7z             unpack an archive
+  tfg route a.tar.gz b.zip          show how tfg would get there
+
+Run `tfg` with no arguments to open the terminal UI."
 )]
 pub struct Cli {
     /// Input file(s) to convert, then the output file (e.g. `tfg in.heic out.png`).
@@ -38,11 +53,11 @@ pub struct Cli {
     pub files: Vec<PathBuf>,
 
     /// Target format for batch conversion (e.g. `--to webp`).
-    #[arg(long, value_name = "FORMAT")]
+    #[arg(short = 't', long, value_name = "FORMAT")]
     pub to: Option<String>,
 
-    /// Output directory for batch conversion.
-    #[arg(short, long, value_name = "DIR")]
+    /// Output folder (default: next to each input, or `output.dir` in the config).
+    #[arg(short, long, value_name = "DIR", global = true)]
     pub output: Option<PathBuf>,
 
     #[command(flatten)]
@@ -55,8 +70,8 @@ pub struct Cli {
 #[derive(Debug, clap::Args)]
 pub struct GlobalOpts {
     /// Quality preset: low, balanced, high or lossless.
-    #[arg(long, global = true, value_name = "PRESET")]
-    pub quality: Option<String>,
+    #[arg(long, global = true, value_name = "PRESET", value_parser = parse_quality)]
+    pub quality: Option<Quality>,
     /// Overwrite existing output files instead of adding " (1)".
     #[arg(long, global = true)]
     pub overwrite: bool,
@@ -64,7 +79,7 @@ pub struct GlobalOpts {
     #[arg(short, long, global = true, value_name = "N")]
     pub jobs: Option<usize>,
     /// Show what would happen without writing anything.
-    #[arg(long, global = true)]
+    #[arg(short = 'n', long, global = true)]
     pub dry_run: bool,
     /// Machine-readable JSON output.
     #[arg(long, global = true)]
@@ -75,7 +90,7 @@ pub struct GlobalOpts {
     /// Answer no to prompts.
     #[arg(long, global = true)]
     pub no: bool,
-    /// Less output.
+    /// Only print errors.
     #[arg(short, long, global = true, conflicts_with = "verbose")]
     pub quiet: bool,
     /// More output.
@@ -83,46 +98,83 @@ pub struct GlobalOpts {
     pub verbose: bool,
 }
 
+fn parse_quality(s: &str) -> Result<Quality, String> {
+    s.parse()
+}
+
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Compress a file or folder.
+    /// Compress a file or folder (default format: zip).
+    #[command(alias = "c")]
     Compress {
         path: PathBuf,
-        /// Archive/compression format (e.g. zip, tar.zst, 7z).
-        #[arg(long = "as", value_name = "FORMAT")]
+        /// Archive/compression format (e.g. zip, 7z, tar.zst, gz).
+        #[arg(long = "as", short = 'a', value_name = "FORMAT")]
         format: Option<String>,
     },
     /// Decompress or unpack an archive.
+    #[command(alias = "x")]
     Extract { archive: PathBuf },
-    /// Detect a file's format and show its metadata.
+    /// Detect a file's format and show its details.
     Info { file: PathBuf },
-    /// List supported formats and conversions.
+    /// List supported formats.
     Formats,
     /// Show the conversion route between two files or formats.
     Route { from: String, to: String },
-    /// View or change preferences.
+    /// View or change settings.
     Config {
-        #[arg(value_name = "get|set|edit|path")]
+        #[arg(value_name = "get|set|edit|path|reset")]
         action: Option<String>,
         key: Option<String>,
         value: Option<String>,
     },
-    /// Check external tools and terminal support.
+    /// Check external tools and terminal support (milestone M3).
     Doctor,
 }
 
-impl Command {
-    /// (command name, milestone, Linear issue) that implements this command.
-    pub fn planned_in(&self) -> (&'static str, &'static str, &'static str) {
-        match self {
-            Command::Compress { .. } => ("compress", "M1", "TRA-16"),
-            Command::Extract { .. } => ("extract", "M1", "TRA-16"),
-            Command::Info { .. } => ("info", "M1", "TRA-9"),
-            Command::Formats => ("formats", "M1", "TRA-9"),
-            Command::Route { .. } => ("route", "M1", "TRA-10"),
-            Command::Config { .. } => ("config", "M1", "TRA-12"),
-            Command::Doctor => ("doctor", "M3", "TRA-22"),
+/// Everything a command needs: settings merged from the config file and flags.
+pub struct Context {
+    pub ui: Ui,
+    pub engine: Engine,
+    pub config: Config,
+    pub opts: Options,
+    pub jobs: usize,
+    pub overwrite: bool,
+    pub dry_run: bool,
+    pub out_dir: Option<PathBuf>,
+}
+
+impl Context {
+    fn new(cli: &Cli, ui: Ui) -> anyhow::Result<Self> {
+        let path = config_path();
+        let (config, created) = Config::load_or_init(&path)?;
+        if created {
+            ui.info(&ui.dim(&format!(
+                "First run: saved default settings to {} (see `tfg config`).",
+                ui::show(&path)
+            )));
         }
+        let g = &cli.global;
+        let out_dir = cli
+            .output
+            .clone()
+            .or_else(|| (!config.output.dir.is_empty()).then(|| PathBuf::from(&config.output.dir)));
+        Ok(Self {
+            ui,
+            engine: tfg_formats::engine(),
+            opts: Options {
+                quality: g.quality.unwrap_or(config.quality),
+            },
+            jobs: g.jobs.unwrap_or_else(|| config.effective_jobs()),
+            overwrite: g.overwrite || config.output.overwrite,
+            dry_run: g.dry_run,
+            out_dir,
+            config,
+        })
+    }
+
+    fn out_dir(&self) -> Option<&Path> {
+        self.out_dir.as_deref()
     }
 }
 
@@ -131,22 +183,47 @@ fn not_yet(what: &str, milestone: &str, issue: &str) -> ExitCode {
     ExitCode::from(EXIT_NOT_IMPLEMENTED)
 }
 
+fn dispatch(cli: Cli, ui: Ui) -> anyhow::Result<ExitCode> {
+    match &cli.command {
+        Some(Command::Doctor) => return Ok(not_yet("doctor", "M3", "TRA-22")),
+        Some(Command::Config { action, key, value }) => {
+            return inspect::config(ui, action.as_deref(), key.as_deref(), value.as_deref());
+        }
+        None if cli.files.is_empty() && cli.to.is_none() => {
+            tfg_tui::run()?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        _ => {}
+    }
+    let ctx = Context::new(&cli, ui)?;
+    match &cli.command {
+        Some(Command::Compress { path, format }) => {
+            archive_cmd::compress(&ctx, path, format.as_deref(), ctx.out_dir())
+        }
+        Some(Command::Extract { archive }) => archive_cmd::extract(&ctx, archive, ctx.out_dir()),
+        Some(Command::Info { file }) => inspect::info(&ctx, file),
+        Some(Command::Formats) => inspect::formats(&ctx),
+        Some(Command::Route { from, to }) => inspect::route(&ctx, from, to),
+        Some(Command::Config { .. } | Command::Doctor) => unreachable!("handled above"),
+        None => convert::run(&ctx, &cli.files, cli.to.as_deref(), ctx.out_dir()),
+    }
+}
+
 /// Run the CLI with already-parsed arguments.
 pub fn run_with(cli: Cli) -> ExitCode {
-    if let Some(cmd) = &cli.command {
-        let (name, milestone, issue) = cmd.planned_in();
-        return not_yet(name, milestone, issue);
+    let ui = Ui::new(cli.global.json, cli.global.quiet, cli.global.verbose);
+    let _ = ctrlc::set_handler(|| {
+        tfg_core::job::cleanup_partials();
+        eprintln!("\ninterrupted; removed partial output");
+        std::process::exit(130);
+    });
+    match dispatch(cli, ui) {
+        Ok(code) => code,
+        Err(e) => {
+            ui.error(&format!("{e:#}"));
+            ExitCode::FAILURE
+        }
     }
-    if cli.files.is_empty() && cli.to.is_none() {
-        return match tfg_tui::run() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("tfg: {e}");
-                ExitCode::FAILURE
-            }
-        };
-    }
-    not_yet("convert", "M1", "TRA-13")
 }
 
 /// Parse `std::env::args` and run.
@@ -168,8 +245,13 @@ mod tests {
     fn parses_convert_form() {
         let cli = Cli::try_parse_from(["tfg", "a.heic", "b.png", "--quality", "high"]).unwrap();
         assert_eq!(cli.files.len(), 2);
-        assert_eq!(cli.global.quality.as_deref(), Some("high"));
+        assert_eq!(cli.global.quality, Some(Quality::High));
         assert!(cli.command.is_none());
+    }
+
+    #[test]
+    fn rejects_bad_quality() {
+        assert!(Cli::try_parse_from(["tfg", "a.png", "b.jpg", "--quality", "ultra"]).is_err());
     }
 
     #[test]
