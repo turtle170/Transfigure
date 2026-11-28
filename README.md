@@ -1,38 +1,128 @@
-# Transfigure
+<div align="center">
+
+# ✨ Transfigure
 
 **Point it at a file, say what you want, get it.**
 
-Transfigure (`tfg`) is an open-source anything-to-anything converter, compressor and decompressor, written in Rust. It comes with a fast CLI and a dark terminal UI.
+One fast, local, open-source tool that converts anything to anything, and compresses and decompresses whatever's left.
 
-> **Status:** early development (milestone M0: project skeleton). Nothing converts yet.
+[![CI](https://github.com/turtle170/Transfigure/actions/workflows/ci.yml/badge.svg)](https://github.com/turtle170/Transfigure/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/transfigure.svg?logo=rust)](https://crates.io/crates/transfigure)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+<br>
+![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black)
+![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white)
 
-## What it will do
+<!-- DEMO GIF: recorded with VHS once the TUI lands (milestone M2). Path: docs/assets/demo.gif -->
+<!-- <img src="docs/assets/demo.gif" alt="tfg converting files in the CLI and TUI" width="760"> -->
 
-```sh
-tfg photo.heic photo.png          # infer formats from extensions
-tfg *.png --to webp -o out/       # batch convert
-tfg compress my-folder/ --as zst  # compress a file or folder
-tfg extract archive.7z            # unpack
-tfg route report.docx report.epub # show how tfg would get there
-tfg                               # open the TUI
+</div>
+
+```console
+$ tfg vacation.png vacation.webp
+✓ vacation.png → vacation.webp  1.8 MiB
+
+$ tfg compress my-project/ --as tar.zst
+✓ my-project → my-project.tar.zst  4.2 MiB, 71% smaller
 ```
 
-- **Conversion graph:** each format is a node and each converter is an edge. `tfg` finds the best route, even through intermediate formats, and warns you before any lossy step.
-- **Hybrid engine:** images, data formats and archives are built in, with no setup. Audio/video, documents and office files use ffmpeg, pandoc, LibreOffice or ImageMagick if you have them. If a tool is missing, `tfg` asks whether to install it.
-- **Local only:** no cloud, no telemetry.
+## 🚀 Quick start
 
-## Install
+> Prebuilt packages arrive with **v0.1.0**. Until then, [build from source](#build-from-source) (one command).
 
-Coming with v0.1.0: Homebrew (macOS/Linux), Scoop (Windows), and `curl | sh` / `irm | iex` install scripts.
+**macOS**: Homebrew or the install script
 
-To build from source now:
-
-```sh
-git clone https://github.com/turtle170/Transfigure
-cd Transfigure
-cargo build --release
-./target/release/tfg --version
+```bash
+brew install turtle170/tap/transfigure
 ```
+
+```bash
+curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh
+```
+
+**Linux**: Homebrew or the install script
+
+```bash
+brew install turtle170/tap/transfigure
+```
+
+```bash
+curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh
+```
+
+**Windows**: Scoop or PowerShell
+
+```powershell
+scoop bucket add turtle170 https://github.com/turtle170/scoop-bucket; scoop install transfigure
+```
+
+```powershell
+irm https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.ps1 | iex
+```
+
+You get two commands, `tfg` and `transfigure`, which do the same thing.
+
+## 🪄 Everyday commands
+
+```bash
+tfg photo.jpg photo.png               # formats come from the extensions
+tfg *.png --to webp -o web/           # batch convert into a folder
+tfg config.yaml config.json           # data formats too
+tfg export.json rows.csv              # JSON records → spreadsheet rows
+tfg compress site/ --as 7z            # pack a folder (default: zip)
+tfg extract backup.tar.gz             # unpack, without the site/site/ nesting
+tfg info mystery-file                 # what is this, really?
+tfg route old.tar.gz new.zip          # show how tfg would get there
+tfg                                   # open the terminal UI (coming in M2)
+```
+
+Handy flags: `--quality low|balanced|high|lossless`, `--dry-run`, `--json`, `--overwrite`, `-j 8`.
+
+## 💡 Why Transfigure?
+
+- **One tool, one syntax.** No more remembering whether it's `convert`, `ffmpeg -i`, `tar -czvf` or `7z a`. It's `tfg in out`.
+- **It finds the route for you.** Formats are nodes in a graph and converters are edges, so `tfg` chains steps (`tar.gz → folder → zip`) and picks the cheapest, least lossy path.
+- **Honest about quality.** Every lossy step is flagged before it runs, never silently.
+- **Safe by default.** It never overwrites (`photo (1).jpg`), writes atomically so a crash or Ctrl+C leaves no half-finished files, and blocks zip-slip/tar-slip on extract.
+- **Batteries included, heavy stuff optional.** Images, data and archives are built in with zero setup. Video, documents and office files use ffmpeg, pandoc or LibreOffice when you have them, and `tfg` offers to install them when you don't.
+- **Local, private, fast.** Pure Rust, parallel by default, no cloud, no telemetry.
+- **Scriptable.** `--json` output and stable exit codes for CI and scripts.
+
+## 📦 Supported formats
+
+| Kind | Formats | Status |
+|---|---|---|
+| 🖼️ **Images** | PNG · JPEG · WebP · GIF · BMP · TIFF · ICO · QOI · TGA · PNM | ✅ read & write |
+| | AVIF | ✅ write |
+| | HEIC | 🔜 via ImageMagick (M3) |
+| 🧾 **Data** | JSON · YAML · TOML · CSV · XML · RON · MessagePack · CBOR | ✅ read & write |
+| 🗜️ **Archives** | ZIP · 7z · TAR · TAR.GZ · TAR.ZST · TAR.XZ · TAR.BZ2 · TAR.LZ4 · TAR.BR | ✅ create, extract & convert |
+| 📄 **Compressed files** | gzip · Zstandard · xz · bzip2 · LZ4 · Brotli | ✅ compress, decompress & convert |
+| 🎬 **Video** | MP4 · MKV · WebM · MOV | 🔜 via ffmpeg (M3) |
+| 🎵 **Audio** | MP3 · WAV · FLAC · Ogg · Opus · AAC | 🔜 via ffmpeg (M3) |
+| 📚 **Documents** | Markdown · HTML · PDF · DOCX · XLSX · PPTX · ODT · EPUB | 🔜 via pandoc / LibreOffice (M3) |
+
+Within each kind, every format converts to every other. Run `tfg formats` for the live list and `tfg route A B` to see how any conversion happens.
+
+## ⚡ Speed
+
+<!-- BENCHMARK GIF: hyperfine runs vs. the usual tools, recorded for v0.1.0. Path: docs/assets/bench.gif -->
+<!-- <img src="docs/assets/bench.gif" alt="tfg benchmark" width="760"> -->
+
+Benchmarks against the usual tools (ImageMagick, `tar`, `7z`, `jq`/`yq`) get published with v0.1.0.
+
+## Build from source
+
+You need a recent stable Rust toolchain.
+
+```bash
+git clone https://github.com/turtle170/Transfigure && cd Transfigure && cargo install --path crates/tfg
+```
+
+## Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

@@ -1712,7 +1712,7 @@ dependencies = [
 
 [[package]]
 name = "tfg-cli"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -1726,7 +1726,7 @@ dependencies = [
 
 [[package]]
 name = "tfg-core"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "infer",
  "rayon",
@@ -1738,7 +1738,7 @@ dependencies = [
 
 [[package]]
 name = "tfg-formats"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "brotli",
  "bzip2",
@@ -1765,7 +1765,7 @@ dependencies = [
 
 [[package]]
 name = "tfg-tui"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "tfg-core",
 ]
@@ -1865,7 +1865,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "transfigure"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "image",
  "serde_json",
