@@ -183,16 +183,27 @@ fn not_yet(what: &str, milestone: &str, issue: &str) -> ExitCode {
     ExitCode::from(EXIT_NOT_IMPLEMENTED)
 }
 
+/// Bare `tfg`: open the terminal UI, or explain why it can't open.
+fn tui(ui: Ui) -> anyhow::Result<ExitCode> {
+    if !tfg_tui::is_interactive() {
+        ui.error(
+            "the terminal UI needs an interactive terminal; run `tfg --help` for the commands",
+        );
+        return Ok(ExitCode::from(2));
+    }
+    let path = config_path();
+    let (config, _) = Config::load_or_init(&path)?;
+    tfg_tui::run(config, path)?;
+    Ok(ExitCode::SUCCESS)
+}
+
 fn dispatch(cli: Cli, ui: Ui) -> anyhow::Result<ExitCode> {
     match &cli.command {
         Some(Command::Doctor) => return Ok(not_yet("doctor", "M3", "TRA-22")),
         Some(Command::Config { action, key, value }) => {
             return inspect::config(ui, action.as_deref(), key.as_deref(), value.as_deref());
         }
-        None if cli.files.is_empty() && cli.to.is_none() => {
-            tfg_tui::run()?;
-            return Ok(ExitCode::SUCCESS);
-        }
+        None if cli.files.is_empty() && cli.to.is_none() => return tui(ui),
         _ => {}
     }
     let ctx = Context::new(&cli, ui)?;

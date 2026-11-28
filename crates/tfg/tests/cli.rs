@@ -106,11 +106,11 @@ fn help_lists_every_command() {
 }
 
 #[test]
-fn no_args_opens_tui_placeholder() {
+fn no_args_without_a_terminal_explains_instead_of_hanging() {
     let s = Sandbox::new();
     let o = s.tfg(&[]);
-    ok(&o);
-    assert!(out(&o).contains("terminal UI arrives in milestone M2"));
+    assert_eq!(o.status.code(), Some(2));
+    assert!(err(&o).contains("interactive terminal"), "{}", err(&o));
 }
 
 #[test]

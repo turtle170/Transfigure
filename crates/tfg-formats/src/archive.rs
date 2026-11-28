@@ -345,6 +345,126 @@ pub fn inspect(format: &str, path: &Path) -> Option<Vec<(String, String)>> {
     ])
 }
 
+// ---- Shared by `tfg compress` / `tfg extract` and the TUI -------------------------------
+
+fn step_err(to: &'static str, e: impl Into<BoxError>) -> tfg_core::Error {
+    tfg_core::Error::Step {
+        backend: "archives",
+        from: "file",
+        to,
+        source: e.into(),
+    }
+}
+
+/// The name of `p` as the user sees it, resolving `.` and `..`.
+fn display_name(p: &Path) -> String {
+    p.canonicalize()
+        .ok()
+        .as_deref()
+        .unwrap_or(p)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "archive".into())
+}
+
+/// The format to actually write when compressing `path` as `requested`.
+///
+/// A folder can't go in a single stream, so `gz` on a folder becomes `tar.gz` (the second
+/// value is then `true`). Returns `None` if `requested` isn't an archive or stream format.
+pub fn compress_format(
+    requested: &'static Format,
+    is_dir: bool,
+) -> Option<(&'static Format, bool)> {
+    use tfg_core::Category;
+    match requested.category {
+        Category::Archive => Some((requested, false)),
+        Category::Compressed if is_dir => Some((
+            Format::by_id(match requested.id {
+                "gz" => "tar.gz",
+                "zst" => "tar.zst",
+                "xz" => "tar.xz",
+                "bz2" => "tar.bz2",
+                "lz4" => "tar.lz4",
+                _ => "tar.br",
+            }),
+            true,
+        )),
+        Category::Compressed => Some((requested, false)),
+        _ => None,
+    }
+}
+
+/// Where compressing `path` into `fmt` writes. Streams wrap the whole name
+/// (`notes.txt.gz`); archives of a file replace its extension (`notes.zip`).
+pub fn compress_output(path: &Path, fmt: &Format, out_dir: Option<&Path>) -> PathBuf {
+    let name = display_name(path);
+    let parent = out_dir
+        .map(Path::to_path_buf)
+        .or_else(|| path.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from("."));
+    let out_name = if fmt.category == tfg_core::Category::Compressed || path.is_dir() {
+        format!("{name}.{}", fmt.primary_extension())
+    } else {
+        let stem = Format::from_extension(path)
+            .map(|f| f.strip_extension(&name).to_string())
+            .unwrap_or_else(|| match name.rfind('.') {
+                Some(i) if i > 0 => name[..i].to_string(),
+                _ => name.clone(),
+            });
+        format!("{stem}.{}", fmt.primary_extension())
+    };
+    parent.join(out_name)
+}
+
+/// Where extracting `path` (an archive or stream in `fmt`) writes: `site.tar.gz` → `site`,
+/// `notes.txt.gz` → `notes.txt`.
+pub fn extract_output(path: &Path, fmt: &Format, out_dir: Option<&Path>) -> PathBuf {
+    let name = display_name(path);
+    let parent = out_dir
+        .map(Path::to_path_buf)
+        .or_else(|| path.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from("."));
+    let stem = fmt.strip_extension(&name).to_string();
+    parent.join(if stem == name {
+        format!("{name}.out")
+    } else {
+        stem
+    })
+}
+
+/// Whether `fmt` is something `extract` can open.
+pub fn can_extract(fmt: &Format) -> bool {
+    matches!(
+        fmt.category,
+        tfg_core::Category::Archive | tfg_core::Category::Compressed
+    )
+}
+
+/// Compress `path` (a file or folder) into `fmt` at `staged`.
+pub fn compress_into(
+    path: &Path,
+    fmt: &'static Format,
+    staged: &Path,
+    q: Quality,
+) -> Result<(), tfg_core::Error> {
+    match Codec::of(fmt.id) {
+        Some(codec) if fmt.category == tfg_core::Category::Compressed => {
+            compress_file(path, staged, codec, q).map_err(|e| step_err(fmt.id, e))
+        }
+        _ => pack(path, fmt.id, staged, q).map_err(|e| step_err(fmt.id, e)),
+    }
+}
+
+/// Extract `path` (an archive or stream in `fmt`) to `staged`.
+pub fn extract_into(path: &Path, fmt: &Format, staged: &Path) -> Result<(), tfg_core::Error> {
+    if fmt.category == tfg_core::Category::Compressed {
+        let codec = Codec::of(fmt.id).expect("stream format has a codec");
+        decompress_file(path, staged, codec).map_err(|e| step_err("file", e))
+    } else {
+        unpack(path, fmt.id, staged).map_err(|e| step_err("directory", e))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -10,6 +10,13 @@ authors.workspace = true
 
 [dependencies]
 tfg-core.workspace = true
+tfg-formats.workspace = true
+ratatui.workspace = true
+rayon.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

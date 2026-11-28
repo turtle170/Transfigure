@@ -74,10 +74,20 @@ tfg compress site/ --as 7z            # pack a folder (default: zip)
 tfg extract backup.tar.gz             # unpack, without the site/site/ nesting
 tfg info mystery-file                 # what is this, really?
 tfg route old.tar.gz new.zip          # show how tfg would get there
-tfg                                   # open the terminal UI (coming in M2)
+tfg                                   # open the terminal UI
 ```
 
 Handy flags: `--quality low|balanced|high|lossless`, `--dry-run`, `--json`, `--overwrite`, `-j 8`.
+
+### 🖥️ The terminal UI
+
+Run `tfg` on its own to open the terminal UI:
+
+- Drop a file onto the terminal, type a path, or type `@` to fuzzy-search your folder.
+- Pick what the file should become from the list of formats it can turn into. Lossy targets are marked before you choose.
+- Jobs run in the background queue. Press Enter on a finished job to convert its output again.
+- `photo.png webp` in the prompt converts straight away.
+- `/` opens slash commands (`/compress`, `/extract`, `/settings` …), `Ctrl+P` opens the command palette, and `?` lists every key.
 
 ## 💡 Why Transfigure?
 
