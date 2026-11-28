@@ -41,7 +41,7 @@ pub struct MetadataConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ToolsConfig {
-    /// Look for ffmpeg, pandoc, LibreOffice and ImageMagick on PATH (milestone M3).
+    /// Look for ffmpeg, pandoc, LibreOffice and ImageMagick on PATH.
     pub auto_detect: bool,
 }
 

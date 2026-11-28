@@ -57,7 +57,7 @@ pub fn info(ctx: &Context, path: &Path) -> anyhow::Result<ExitCode> {
         (true, true) => "read and write".to_string(),
         (true, false) => "read only".to_string(),
         (false, true) => "write only".to_string(),
-        (false, false) => "not yet (needs an external tool, milestone M3)".to_string(),
+        (false, false) => "no (needs an external tool; see `tfg doctor`)".to_string(),
     };
     row("conversion", &conv);
     if let Some(ext) = d.extension_said {
@@ -99,7 +99,7 @@ pub fn formats(ctx: &Context) -> anyhow::Result<ExitCode> {
                 (true, true) => ui.green("read/write"),
                 (true, false) => ui.green("read"),
                 (false, true) => ui.green("write"),
-                (false, false) => ui.dim("M3 (external tool)"),
+                (false, false) => ui.dim("needs a tool (tfg doctor)"),
             };
             let exts = f
                 .extensions

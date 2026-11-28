@@ -30,7 +30,7 @@ impl Harness {
         std::fs::write(root.join("site/index.html"), "<h1>hi</h1>").unwrap();
         let app = App::new(
             root.clone(),
-            Arc::new(tfg_formats::engine()),
+            Arc::new(tfg_formats::builtin_engine()),
             Config::default(),
             root.join(".config/config.toml"),
         );
@@ -443,4 +443,36 @@ fn falls_back_to_256_colours() {
             || matches!(c.bg, ratatui::style::Color::Rgb(..))
     });
     assert!(!rgb, "no RGB colours left");
+}
+
+#[test]
+fn targets_that_need_a_missing_tool_say_so_and_do_not_run() {
+    let mut h = Harness::new();
+    let root = h.root();
+    std::fs::write(root.join("clip.mp4"), b"\0\0\0\x18ftypisom").unwrap();
+    h.typ("clip.mp4");
+    h.key(KeyCode::Enter);
+    let Screen::Convert(v) = &h.app.screen else {
+        panic!("convert screen expected")
+    };
+    let mp3 = v
+        .plan
+        .targets
+        .iter()
+        .find(|t| t.format.id == "mp3")
+        .expect("mp3 offered");
+    assert_eq!(mp3.needs_text().as_deref(), Some("needs FFmpeg"));
+    let ids: Vec<&str> = v.plan.targets.iter().map(|t| t.format.id).collect();
+    assert!(ids.contains(&"gif") && !ids.contains(&"png"), "{ids:?}");
+    h.typ("mp3");
+    let s = h.screen(120, 34);
+    assert!(
+        s.contains("NEEDS A TOOL") && s.contains("needs FFmpeg"),
+        "{s}"
+    );
+    assert!(s.contains("FFmpeg isn't installed"), "{s}");
+    h.key(KeyCode::Enter);
+    assert!(h.app.jobs.is_empty(), "nothing queued");
+    let s = h.screen(120, 34);
+    assert!(s.contains("MP3 needs FFmpeg · install:"), "{s}");
 }

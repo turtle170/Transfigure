@@ -890,6 +890,21 @@ impl App {
     }
 
     fn enqueue(&mut self, plan: &Plan, target: &plan::Target) -> Vec<Effect> {
+        if let Some(t) = target.needs().first() {
+            let how = t
+                .install_command()
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| t.homepage.to_string());
+            self.say(
+                Level::Warn,
+                format!(
+                    "{} {} · install: {how}",
+                    target.label(),
+                    target.needs_text().unwrap_or_default()
+                ),
+            );
+            return vec![];
+        }
         let out_dir = self.out_dir();
         let spec = Spec {
             input: plan.input.clone(),

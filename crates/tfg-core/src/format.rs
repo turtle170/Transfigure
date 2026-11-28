@@ -259,6 +259,8 @@ fn magic_format(head: &[u8]) -> Option<&'static Format> {
         "audio/x-wav" | "audio/wav" => "wav",
         "audio/x-flac" | "audio/flac" => "flac",
         "audio/ogg" => "ogg",
+        "video/x-msvideo" => "avi",
+        "text/rtf" | "application/rtf" => "rtf",
         _ => return None,
     };
     Some(Format::by_id(id))
@@ -318,6 +320,7 @@ pub static FORMATS: &[Format] = &[
         false
     ),
     fmt!("heic", "HEIC", ["heic", "heif"], "image/heic", Image, true),
+    fmt!("svg", "SVG", ["svg"], "image/svg+xml", Image, false),
     // Data
     fmt!("json", "JSON", ["json"], "application/json", Data, false),
     fmt!(
@@ -449,11 +452,12 @@ pub static FORMATS: &[Format] = &[
         Directory,
         false
     ),
-    // Known, converted by external tools from milestone M3
+    // Converted by external tools (ffmpeg, pandoc, LibreOffice, ImageMagick)
     fmt!("mp4", "MP4", ["mp4", "m4v"], "video/mp4", Video, true),
     fmt!("mkv", "Matroska", ["mkv"], "video/x-matroska", Video, true),
     fmt!("webm", "WebM", ["webm"], "video/webm", Video, true),
     fmt!("mov", "QuickTime", ["mov"], "video/quicktime", Video, true),
+    fmt!("avi", "AVI", ["avi"], "video/x-msvideo", Video, true),
     fmt!("mp3", "MP3", ["mp3"], "audio/mpeg", Audio, true),
     fmt!("wav", "WAV", ["wav"], "audio/wav", Audio, false),
     fmt!("flac", "FLAC", ["flac"], "audio/flac", Audio, false),
@@ -518,6 +522,32 @@ pub static FORMATS: &[Format] = &[
         "EPUB",
         ["epub"],
         "application/epub+zip",
+        Document,
+        false,
+        Some("zip")
+    ),
+    fmt!(
+        "rtf",
+        "Rich Text",
+        ["rtf"],
+        "application/rtf",
+        Document,
+        false
+    ),
+    fmt!(
+        "ods",
+        "OpenDocument Spreadsheet",
+        ["ods"],
+        "application/vnd.oasis.opendocument.spreadsheet",
+        Document,
+        false,
+        Some("zip")
+    ),
+    fmt!(
+        "odp",
+        "OpenDocument Presentation",
+        ["odp"],
+        "application/vnd.oasis.opendocument.presentation",
         Document,
         false,
         Some("zip")

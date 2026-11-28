@@ -3,6 +3,7 @@
 mod archive_cmd;
 mod convert;
 mod inspect;
+mod tools_cmd;
 mod ui;
 
 use std::path::{Path, PathBuf};
@@ -14,9 +15,6 @@ use tfg_core::config::{Config, config_path};
 use tfg_core::{Engine, Options, Quality};
 
 pub use ui::Ui;
-
-/// Exit code for commands that are defined but not implemented yet.
-pub const EXIT_NOT_IMPLEMENTED: u8 = 3;
 
 /// `tfg --version` output: version, target, and the backends compiled in.
 pub static LONG_VERSION: LazyLock<String> = LazyLock::new(|| {
@@ -128,7 +126,7 @@ pub enum Command {
         key: Option<String>,
         value: Option<String>,
     },
-    /// Check external tools and terminal support (milestone M3).
+    /// Check which external tools (ffmpeg, pandoc, LibreOffice, ImageMagick) are installed.
     Doctor,
 }
 
@@ -142,6 +140,8 @@ pub struct Context {
     pub overwrite: bool,
     pub dry_run: bool,
     pub out_dir: Option<PathBuf>,
+    /// How to answer "install the missing tool?" prompts.
+    pub answer: tools_cmd::Answer,
 }
 
 impl Context {
@@ -159,9 +159,22 @@ impl Context {
             .output
             .clone()
             .or_else(|| (!config.output.dir.is_empty()).then(|| PathBuf::from(&config.output.dir)));
+        let engine = if config.tools.auto_detect {
+            tfg_formats::engine()
+        } else {
+            tfg_formats::builtin_engine()
+        };
+        let answer = if g.yes {
+            tools_cmd::Answer::Yes
+        } else if g.no || g.dry_run {
+            tools_cmd::Answer::No
+        } else {
+            tools_cmd::Answer::Ask
+        };
         Ok(Self {
             ui,
-            engine: tfg_formats::engine(),
+            engine,
+            answer,
             opts: Options {
                 quality: g.quality.unwrap_or(config.quality),
             },
@@ -176,11 +189,6 @@ impl Context {
     fn out_dir(&self) -> Option<&Path> {
         self.out_dir.as_deref()
     }
-}
-
-fn not_yet(what: &str, milestone: &str, issue: &str) -> ExitCode {
-    eprintln!("tfg: `{what}` isn't implemented yet (planned for milestone {milestone}, {issue}).");
-    ExitCode::from(EXIT_NOT_IMPLEMENTED)
 }
 
 /// Bare `tfg`: open the terminal UI, or explain why it can't open.
@@ -199,15 +207,16 @@ fn tui(ui: Ui) -> anyhow::Result<ExitCode> {
 
 fn dispatch(cli: Cli, ui: Ui) -> anyhow::Result<ExitCode> {
     match &cli.command {
-        Some(Command::Doctor) => return Ok(not_yet("doctor", "M3", "TRA-22")),
         Some(Command::Config { action, key, value }) => {
             return inspect::config(ui, action.as_deref(), key.as_deref(), value.as_deref());
         }
         None if cli.files.is_empty() && cli.to.is_none() => return tui(ui),
         _ => {}
     }
-    let ctx = Context::new(&cli, ui)?;
+    let mut ctx = Context::new(&cli, ui)?;
+    let out_dir = ctx.out_dir.clone();
     match &cli.command {
+        Some(Command::Doctor) => tools_cmd::doctor(&ctx),
         Some(Command::Compress { path, format }) => {
             archive_cmd::compress(&ctx, path, format.as_deref(), ctx.out_dir())
         }
@@ -215,8 +224,8 @@ fn dispatch(cli: Cli, ui: Ui) -> anyhow::Result<ExitCode> {
         Some(Command::Info { file }) => inspect::info(&ctx, file),
         Some(Command::Formats) => inspect::formats(&ctx),
         Some(Command::Route { from, to }) => inspect::route(&ctx, from, to),
-        Some(Command::Config { .. } | Command::Doctor) => unreachable!("handled above"),
-        None => convert::run(&ctx, &cli.files, cli.to.as_deref(), ctx.out_dir()),
+        Some(Command::Config { .. }) => unreachable!("handled above"),
+        None => convert::run(&mut ctx, &cli.files, cli.to.as_deref(), out_dir.as_deref()),
     }
 }
 

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use tfg_core::format::{self, Category, Format};
 use tfg_core::{Engine, Options, Route, job};
 use tfg_formats::archive;
+use tfg_formats::external::tools::Tool;
 
 /// How a target is produced.
 #[derive(Debug, Clone)]
@@ -15,6 +16,8 @@ pub enum Kind {
     Compress,
     /// Decompressing a single-file stream (`notes.txt.gz` → `notes.txt`).
     Extract,
+    /// Possible once these external tools are installed.
+    Needs(Vec<&'static Tool>),
 }
 
 /// One thing the selected input can turn into.
@@ -32,6 +35,7 @@ impl Target {
     /// Section the target is listed under.
     pub fn group(&self) -> &'static str {
         match (&self.kind, self.format.category) {
+            (Kind::Needs(_), _) => "Needs a tool",
             (Kind::Extract, _) | (_, Category::Directory) => "Extract",
             (Kind::Compress, _) | (_, Category::Archive | Category::Compressed) => "Compress",
             _ => "Convert",
@@ -53,7 +57,27 @@ impl Target {
             Kind::Convert(r) => r.describe(),
             Kind::Compress => format!("{} → {}", from.id, self.format.id),
             Kind::Extract => format!("{} → file", from.id),
+            Kind::Needs(_) => format!("{} → {}", from.id, self.format.id),
         }
+    }
+
+    /// The missing tools, for `Needs` targets.
+    pub fn needs(&self) -> &[&'static Tool] {
+        match &self.kind {
+            Kind::Needs(t) => t,
+            _ => &[],
+        }
+    }
+
+    /// `needs FFmpeg`, `needs Pandoc + LibreOffice`.
+    pub fn needs_text(&self) -> Option<String> {
+        let n = self.needs();
+        (!n.is_empty()).then(|| {
+            format!(
+                "needs {}",
+                n.iter().map(|t| t.name).collect::<Vec<_>>().join(" + ")
+            )
+        })
     }
 
     /// Caveats to show before running.
@@ -117,6 +141,13 @@ pub fn plan(engine: &Engine, input: &Path) -> std::io::Result<Plan> {
                     format: to,
                     kind: Kind::Convert(route),
                 });
+            } else if worth_offering(f, to)
+                && let Some(tools) = tfg_formats::missing_tools(engine, f, to)
+            {
+                targets.push(Target {
+                    format: to,
+                    kind: Kind::Needs(tools),
+                });
             }
         }
         if f.category == Category::Compressed {
@@ -147,7 +178,8 @@ pub fn plan(engine: &Engine, input: &Path) -> std::io::Result<Plan> {
     let order = |t: &Target| match t.group() {
         "Convert" => 0,
         "Extract" => 1,
-        _ => 2,
+        "Compress" => 2,
+        _ => 3,
     };
     targets.sort_by_key(|t| {
         let pack = if order(t) == 2 {
@@ -162,6 +194,15 @@ pub fn plan(engine: &Engine, input: &Path) -> std::io::Result<Plan> {
         from,
         targets,
     })
+}
+
+/// Only list "needs a tool" targets that are a direct job for that tool (or PDF), so an
+/// MP4 offers MP3 and GIF but not every image format reachable through the GIF.
+fn worth_offering(from: &'static Format, to: &'static Format) -> bool {
+    to.id == "pdf"
+        || tfg_formats::full_engine()
+            .route(from, to)
+            .is_ok_and(|r| r.steps.len() == 1)
 }
 
 fn steps(t: &Target) -> usize {
@@ -182,6 +223,12 @@ pub fn output_for(plan: &Plan, target: &Target, out_dir: Option<&Path>) -> PathB
         ),
         Kind::Compress => archive::compress_output(&plan.input, target.format, out_dir),
         Kind::Extract => archive::extract_output(&plan.input, target.format, out_dir),
+        Kind::Needs(_) => job::default_output(
+            &plan.input,
+            plan.from.expect("needs targets have a source format"),
+            target.format,
+            out_dir,
+        ),
     }
 }
 
@@ -227,6 +274,11 @@ pub fn run(
                 archive::extract_into(&spec.input, spec.target.format, staged)
             })
         }
+        Kind::Needs(_) => Err(tfg_core::Error::NoRoute {
+            from: spec.from.map(|f| f.id).unwrap_or("?"),
+            to: spec.target.format.id,
+            hint: format!(" ({})", spec.target.needs_text().unwrap_or_default()),
+        }),
     }
 }
 
@@ -234,8 +286,9 @@ pub fn run(
 mod tests {
     use super::*;
 
+    /// Built-in backends only, so results don't depend on what's installed here.
     fn engine() -> Engine {
-        tfg_formats::engine()
+        tfg_formats::builtin_engine()
     }
 
     #[test]
@@ -250,7 +303,17 @@ mod tests {
         assert!(!ids.contains(&"png"), "never offers its own format");
         assert!(!ids.contains(&"json"), "no cross-kind targets");
         assert_eq!(plan.targets[0].group(), "Convert");
-        assert_eq!(plan.targets.last().unwrap().group(), "Compress");
+        let groups: Vec<&str> = plan.targets.iter().map(|t| t.group()).collect();
+        let first_pack = groups.iter().position(|g| *g == "Compress").unwrap();
+        assert!(
+            groups[first_pack..]
+                .iter()
+                .all(|g| matches!(*g, "Compress" | "Needs a tool"))
+        );
+        // png → heic is offered, flagged as needing ImageMagick, after everything else.
+        let heic = plan.targets.iter().find(|t| t.format.id == "heic").unwrap();
+        assert_eq!(heic.needs_text().as_deref(), Some("needs ImageMagick"));
+        assert_eq!(groups.last(), Some(&"Needs a tool"));
         // Lossless targets are listed before lossy ones.
         let first_lossy = plan.targets.iter().position(|t| t.is_lossy()).unwrap();
         assert!(plan.targets[..first_lossy].iter().all(|t| !t.is_lossy()));

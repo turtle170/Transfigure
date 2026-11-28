@@ -237,10 +237,12 @@ fn no_route_hint(graph: &Graph, from: &Format, to: &Format) -> String {
     if from.id == to.id {
         return " (it's already in that format)".into();
     }
-    let external = |f: &Format| matches!(f.category, Audio | Video | Document) || f.id == "heic";
+    let external = |f: &Format| {
+        matches!(f.category, Audio | Video | Document) || matches!(f.id, "heic" | "svg")
+    };
     if external(from) || external(to) {
-        return " yet. Audio, video, document and HEIC conversions use ffmpeg, pandoc, \
-                 LibreOffice or ImageMagick, which arrive in milestone M3"
+        return " here. Audio, video, document, HEIC and SVG conversions use ffmpeg, pandoc, \
+                 LibreOffice or ImageMagick; run `tfg doctor` to see which are installed"
             .into();
     }
     if !graph.can_read(from.id) {
@@ -327,7 +329,7 @@ mod tests {
             .route(Format::by_id("mp4"), Format::by_id("gif"))
             .unwrap_err()
             .to_string();
-        assert!(err.contains("M3"), "{err}");
+        assert!(err.contains("tfg doctor"), "{err}");
     }
 
     #[test]

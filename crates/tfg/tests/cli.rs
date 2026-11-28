@@ -13,7 +13,25 @@ impl Sandbox {
             dir: tempfile::tempdir().unwrap(),
         };
         std::fs::create_dir(s.path("cfg")).unwrap();
+        std::fs::create_dir(s.path("tools")).unwrap();
         s
+    }
+
+    /// Put a fake executable in the sandbox's tool folder (the only place tfg looks).
+    #[cfg(unix)]
+    fn fake_tool(&self, name: &str, script: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let p = self.path("tools").join(name);
+        std::fs::write(
+            &p,
+            format!("#!/bin/sh\necho \"{name} $@\" >> \"$TFG_FAKE_LOG\"\n{script}"),
+        )
+        .unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    fn log(&self) -> String {
+        std::fs::read_to_string(self.path("fake.log")).unwrap_or_default()
     }
 
     fn path(&self, rel: &str) -> PathBuf {
@@ -25,6 +43,8 @@ impl Sandbox {
             .args(args)
             .current_dir(self.dir.path())
             .env("TFG_CONFIG_DIR", self.path("cfg"))
+            .env("TFG_TOOLS_PATH", self.path("tools"))
+            .env("TFG_FAKE_LOG", self.path("fake.log"))
             .env("NO_COLOR", "1")
             .output()
             .expect("binary runs")
@@ -239,7 +259,7 @@ fn helpful_errors() {
     let cases: &[(&[&str], &str)] = &[
         (&["missing.png", "x.jpg"], "no such file"),
         (&["a.png"], "--to webp"),
-        (&["a.png", "a.mp4"], "M3"),
+        (&["a.png", "a.mp4"], "tfg doctor"),
         (&["a.png", "a.json"], "different kinds"),
         (&["a.png", "b.png"], "already PNG"),
         (&["a.png", "noext"], "--to FORMAT"),
@@ -302,11 +322,164 @@ fn config_first_run_get_set() {
 }
 
 #[test]
-fn doctor_is_still_planned() {
+fn doctor_lists_tools_and_how_to_get_them() {
     let s = Sandbox::new();
     let o = s.tfg(&["doctor"]);
-    assert_eq!(o.status.code(), Some(3));
-    assert!(err(&o).contains("TRA-22"));
+    ok(&o);
+    let text = out(&o);
+    for name in ["FFmpeg", "Pandoc", "LibreOffice", "ImageMagick"] {
+        assert!(text.contains(name), "{text}");
+    }
+    assert!(text.contains("not found"));
+    assert!(
+        text.contains("ffmpeg.org"),
+        "no package manager → homepage:\n{text}"
+    );
+    let v: serde_json::Value =
+        serde_json::from_slice(&s.tfg(&["doctor", "--json"]).stdout).unwrap();
+    assert_eq!(v["tools"][0]["id"], "ffmpeg");
+    assert_eq!(v["tools"][0]["found"], false);
+}
+
+// Fake tools: shell scripts, so these run on Unix only.
+
+/// A stand-in ffmpeg: copies the input to the last argument and tags it.
+#[cfg(unix)]
+const FAKE_FFMPEG: &str = r#"[ "$1" = "-version" ] && { echo "ffmpeg version 7.1-fake"; exit 0; }
+prev=""; for a in "$@"; do [ "$prev" = "-i" ] && in="$a"; prev="$a"; last="$a"; done
+cat "$in" > "$last" && echo "[ffmpeg]" >> "$last"
+"#;
+
+#[cfg(unix)]
+#[test]
+fn doctor_reports_a_found_tool_with_its_version() {
+    let s = Sandbox::new();
+    s.fake_tool("ffmpeg", FAKE_FFMPEG);
+    let text = out(&s.tfg(&["doctor"]));
+    assert!(text.contains("7.1-fake"), "{text}");
+}
+
+#[cfg(unix)]
+#[test]
+fn found_tool_unlocks_routes() {
+    let s = Sandbox::new();
+    s.fake_tool("ffmpeg", FAKE_FFMPEG);
+    s.write("clip.mp4", "VIDEO\n");
+    let o = s.tfg(&["clip.mp4", "clip.mp3"]);
+    ok(&o);
+    assert_eq!(
+        std::fs::read_to_string(s.path("clip.mp3")).unwrap(),
+        "VIDEO\n[ffmpeg]\n"
+    );
+    let log = s.log();
+    assert!(log.contains("-vn") && log.contains("libmp3lame"), "{log}");
+    assert!(
+        err(&o).contains("lossy"),
+        "mp3 is flagged lossy: {}",
+        err(&o)
+    );
+}
+
+#[test]
+fn missing_tool_without_a_package_manager_points_to_the_website() {
+    let s = Sandbox::new();
+    s.write("clip.mp4", "VIDEO");
+    let o = s.tfg(&["clip.mp4", "clip.mp3"]);
+    assert_eq!(o.status.code(), Some(1));
+    let e = err(&o);
+    assert!(
+        e.contains("needs FFmpeg") && e.contains("ffmpeg.org"),
+        "{e}"
+    );
+}
+
+/// A stand-in Homebrew whose `install ffmpeg` drops a fake ffmpeg next to itself.
+#[cfg(unix)]
+fn fake_brew(s: &Sandbox) {
+    s.fake_tool(
+        "brew",
+        &format!(
+            "[ \"$1 $2\" = \"install ffmpeg\" ] || exit 1\ncp \"{}\" \"$(dirname \"$0\")/ffmpeg\"\n",
+            s.path("ffmpeg.template").display()
+        ),
+    );
+    use std::os::unix::fs::PermissionsExt;
+    let t = s.path("ffmpeg.template");
+    std::fs::write(
+        &t,
+        format!("#!/bin/sh\necho \"ffmpeg $@\" >> \"$TFG_FAKE_LOG\"\n{FAKE_FFMPEG}"),
+    )
+    .unwrap();
+    std::fs::set_permissions(&t, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn no_prints_the_install_command_and_installs_nothing() {
+    let s = Sandbox::new();
+    fake_brew(&s);
+    s.write("clip.mp4", "VIDEO");
+    for args in [
+        &["clip.mp4", "clip.mp3", "--no"][..],
+        &["clip.mp4", "clip.mp3"][..],
+    ] {
+        // Without --yes and without a terminal, the answer is "no" too.
+        let o = s.tfg(args);
+        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        let e = err(&o);
+        assert!(
+            e.contains("brew install ffmpeg") && e.contains("install it yourself"),
+            "{e}"
+        );
+        assert!(
+            !s.log().contains("brew install"),
+            "brew must not run: {}",
+            s.log()
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn yes_installs_the_tool_then_converts() {
+    let s = Sandbox::new();
+    fake_brew(&s);
+    s.write("clip.mp4", "VIDEO");
+    let o = s.tfg(&["clip.mp4", "clip.mp3", "--yes"]);
+    ok(&o);
+    assert!(s.log().contains("brew install ffmpeg"), "{}", s.log());
+    assert!(err(&o).contains("FFmpeg installed"), "{}", err(&o));
+    assert!(s.path("clip.mp3").is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn soffice_output_is_picked_up_from_its_outdir() {
+    let s = Sandbox::new();
+    s.fake_tool(
+        "soffice",
+        r#"[ "$1" = "--version" ] && { echo "LibreOffice 25.2.0.3 fake"; exit 0; }
+prev=""; for a in "$@"; do [ "$prev" = "--outdir" ] && out="$a"; prev="$a"; last="$a"; done
+name=$(basename "$last"); stem="${name%.*}"; cp "$last" "$out/$stem.pdf"
+"#,
+    );
+    s.write("report.docx", "PK\x03\x04 not really a docx");
+    let o = s.tfg(&["report.docx", "report.pdf"]);
+    ok(&o);
+    assert!(s.path("report.pdf").is_file());
+    assert!(s.log().contains("--convert-to pdf"), "{}", s.log());
+}
+
+#[cfg(unix)]
+#[test]
+fn tool_failure_shows_its_error() {
+    let s = Sandbox::new();
+    s.fake_tool("pandoc", "echo 'pandoc: Unknown reader: nope' >&2; exit 2");
+    s.write("a.md", "# hi");
+    let o = s.tfg(&["a.md", "a.html"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("Unknown reader"), "{}", err(&o));
+    assert!(!s.path("a.html").exists());
 }
 
 #[test]

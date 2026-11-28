@@ -10,6 +10,8 @@ use tfg_core::{Converter, Engine, Format};
 pub mod archive;
 #[cfg(feature = "data")]
 pub mod data;
+#[cfg(feature = "external")]
+pub mod external;
 #[cfg(feature = "images")]
 pub mod images;
 
@@ -25,12 +27,85 @@ pub fn enabled_backends() -> Vec<&'static str> {
     if cfg!(feature = "archives") {
         v.push("archives");
     }
+    if cfg!(feature = "external") {
+        v.push("external");
+    }
     v
 }
 
-/// An engine with every compiled-in backend registered.
-#[allow(clippy::vec_init_then_push)]
+/// An engine with every compiled-in backend, plus the external tools found on this machine.
 pub fn engine() -> Engine {
+    #[cfg(feature = "external")]
+    {
+        engine_for(&external::tools::Available::detect())
+    }
+    #[cfg(not(feature = "external"))]
+    {
+        builtin_engine()
+    }
+}
+
+/// An engine with only the built-in (pure Rust) backends.
+pub fn builtin_engine() -> Engine {
+    Engine::new(builtin())
+}
+
+/// An engine with the built-in backends plus the given external tools.
+#[cfg(feature = "external")]
+pub fn engine_for(tools: &external::tools::Available) -> Engine {
+    use external::*;
+    let mut c = builtin();
+    if let Some(f) = tools.get("ffmpeg") {
+        c.push(Box::new(Ffmpeg(f.clone())));
+    }
+    if let Some(f) = tools.get("pandoc") {
+        c.push(Box::new(Pandoc(f.clone())));
+    }
+    if let Some(f) = tools.get("libreoffice") {
+        c.push(Box::new(LibreOffice(f.clone())));
+    }
+    if let Some(f) = tools.get("imagemagick") {
+        c.push(Box::new(ImageMagick(f.clone())));
+    }
+    Engine::new(c)
+}
+
+/// An engine as if every external tool were installed (built once).
+#[cfg(feature = "external")]
+pub fn full_engine() -> &'static Engine {
+    static FULL: std::sync::OnceLock<Engine> = std::sync::OnceLock::new();
+    FULL.get_or_init(|| engine_for(&external::tools::Available::all()))
+}
+
+/// When `engine` can't convert `from` → `to` but would with more tools installed, the
+/// tools that are missing (in route order). `None` if no tool would help.
+#[cfg(feature = "external")]
+pub fn missing_tools(
+    engine: &Engine,
+    from: &'static Format,
+    to: &'static Format,
+) -> Option<Vec<&'static external::tools::Tool>> {
+    if engine.route(from, to).is_ok() {
+        return None;
+    }
+    let route = full_engine().route(from, to).ok()?;
+    let have = engine.backends();
+    let mut missing = Vec::new();
+    for e in &route.steps {
+        if let Some(t) = external::tools::by_id(e.backend)
+            && !have.contains(&e.backend)
+            && !missing
+                .iter()
+                .any(|m: &&external::tools::Tool| m.id == t.id)
+        {
+            missing.push(t);
+        }
+    }
+    (!missing.is_empty()).then_some(missing)
+}
+
+#[allow(clippy::vec_init_then_push)]
+fn builtin() -> Vec<Box<dyn Converter>> {
     // Pushes are feature-gated, so `vec![]` doesn't fit.
     #[allow(unused_mut)]
     let mut converters: Vec<Box<dyn Converter>> = Vec::new();
@@ -40,7 +115,7 @@ pub fn engine() -> Engine {
     converters.push(Box::new(data::Data));
     #[cfg(feature = "archives")]
     converters.push(Box::new(archive::Archives));
-    Engine::new(converters)
+    converters
 }
 
 /// Format-specific details for `tfg info` (dimensions, entry counts …).
@@ -80,7 +155,29 @@ mod tests {
 
     #[test]
     fn default_features_enable_all_native_backends() {
-        assert_eq!(enabled_backends(), ["images", "data", "archives"]);
+        assert_eq!(
+            enabled_backends(),
+            ["images", "data", "archives", "external"]
+        );
+    }
+
+    #[test]
+    fn missing_tools_names_what_to_install() {
+        let e = builtin_engine();
+        let f = Format::by_id;
+        let need = |a, b| {
+            missing_tools(&e, f(a), f(b))
+                .map(|v| v.iter().map(|t| t.id).collect::<Vec<_>>())
+                .unwrap_or_default()
+        };
+        assert_eq!(need("mp4", "mp3"), ["ffmpeg"]);
+        assert_eq!(need("heic", "jpeg"), ["imagemagick"]);
+        assert_eq!(need("docx", "pdf"), ["libreoffice"]);
+        assert_eq!(need("md", "html"), ["pandoc"]);
+        let md_pdf = need("md", "pdf");
+        assert!(md_pdf.contains(&"libreoffice"), "{md_pdf:?}");
+        assert!(need("png", "jpeg").is_empty(), "already possible");
+        assert!(need("png", "mp3").is_empty(), "no tool helps");
     }
 
     #[test]

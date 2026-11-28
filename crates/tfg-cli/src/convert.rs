@@ -38,7 +38,7 @@ pub fn lookup(name: &str) -> anyhow::Result<&'static Format> {
 }
 
 pub fn run(
-    ctx: &Context,
+    ctx: &mut Context,
     files: &[PathBuf],
     to: Option<&str>,
     out_dir: Option<&Path>,
@@ -73,6 +73,8 @@ pub fn run(
             (None, _) => bail!("to convert several files, add --to FORMAT (and optionally -o DIR)"),
         };
 
+    offer_missing_tools(ctx, inputs, target)?;
+
     let mut jobs = Vec::new();
     let mut problems = Vec::new();
     for input in inputs {
@@ -101,6 +103,39 @@ pub fn run(
         return dry_run(ctx, &jobs, problems.len());
     }
     execute(ctx, &jobs, problems.len())
+}
+
+/// If some inputs need a tool that isn't installed, offer to install it, then rebuild the
+/// engine so the new routes exist.
+fn offer_missing_tools(
+    ctx: &mut Context,
+    inputs: &[PathBuf],
+    target: &'static Format,
+) -> anyhow::Result<()> {
+    if !ctx.config.tools.auto_detect {
+        return Ok(());
+    }
+    let mut needed: Vec<&'static tfg_formats::external::tools::Tool> = Vec::new();
+    let mut why = None;
+    for input in inputs {
+        let Ok(from) = detect(input) else { continue };
+        if from.id == target.id {
+            continue;
+        }
+        if let Some(missing) = tfg_formats::missing_tools(&ctx.engine, from, target) {
+            why.get_or_insert_with(|| format!("Converting {} to {}", from.name, target.name));
+            for t in missing {
+                if !needed.iter().any(|n| n.id == t.id) {
+                    needed.push(t);
+                }
+            }
+        }
+    }
+    let Some(why) = why else { return Ok(()) };
+    if crate::tools_cmd::offer_install(ctx.ui, &needed, &why, ctx.answer)? {
+        ctx.engine = tfg_formats::engine();
+    }
+    Ok(())
 }
 
 /// A sensible example target for an input, for hints.

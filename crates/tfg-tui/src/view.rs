@@ -351,7 +351,9 @@ fn draw_convert(f: &mut Frame, app: &App, v: &ConvertView, area: Rect) {
             Span::styled(format!("{:<18}", t.label()), style),
             Span::styled(format!("{ext:<10}"), style.patch(theme::muted())),
         ];
-        if t.is_lossy() {
+        if let Some(n) = t.needs_text() {
+            spans.push(Span::styled(n, style.patch(theme::muted())));
+        } else if t.is_lossy() {
             spans.push(Span::styled("lossy", style.patch(theme::warning())));
         }
         lines.push(Line::from(spans).style(style));
@@ -390,12 +392,29 @@ fn draw_convert(f: &mut Frame, app: &App, v: &ConvertView, area: Rect) {
                 .map(|e| e.backend)
                 .collect::<Vec<_>>()
                 .join(", "),
+            crate::plan::Kind::Needs(tools) => {
+                tools.iter().map(|t| t.id).collect::<Vec<_>>().join(", ") + " (not installed)"
+            }
             _ => "archives".into(),
         };
         d.push(kv("backend", steps));
         d.push(Line::from(""));
+        for tool in t.needs() {
+            d.push(Line::from(vec![
+                Span::styled("✗ ", theme::error()),
+                Span::raw(format!("{} isn't installed", tool.name)),
+            ]));
+            let how = tool
+                .install_command()
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| tool.homepage.to_string());
+            d.push(Line::from(vec![
+                Span::styled("  install: ", theme::muted()),
+                Span::styled(how, theme::accent()),
+            ]));
+        }
         let notes = t.notes();
-        if notes.is_empty() {
+        if notes.is_empty() && t.needs().is_empty() {
             d.push(Line::from(vec![
                 Span::styled("✓ ", theme::success()),
                 Span::styled("lossless", theme::muted()),
@@ -770,7 +789,7 @@ fn draw_formats(f: &mut Frame, app: &App, area: Rect, scroll: usize) {
             (true, true) => Span::styled("read & write", theme::success()),
             (true, false) => Span::styled("read", theme::success()),
             (false, true) => Span::styled("write", theme::success()),
-            _ => Span::styled("planned (M3)", theme::muted()),
+            _ => Span::styled("needs a tool (tfg doctor)", theme::muted()),
         };
         lines.push(Line::from(vec![
             Span::styled(format!("    {:<14}", fmt.name), Style::new()),

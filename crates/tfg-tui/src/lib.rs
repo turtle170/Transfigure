@@ -32,7 +32,11 @@ pub fn is_interactive() -> bool {
 /// Run the TUI until the user quits.
 pub fn run(config: Config, config_path: PathBuf) -> std::io::Result<()> {
     let cwd = std::env::current_dir()?;
-    let engine = Arc::new(tfg_formats::engine());
+    let engine = Arc::new(if config.tools.auto_detect {
+        tfg_formats::engine()
+    } else {
+        tfg_formats::builtin_engine()
+    });
     let threads = config.effective_jobs();
     let mut app = App::new(cwd, engine, config, config_path);
     app.truecolor = theme::truecolor();

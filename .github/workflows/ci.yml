@@ -48,3 +48,20 @@ jobs:
           cargo build --release
           ./target/release/tfg --version
           ./target/release/transfigure --version
+
+  tools:
+    name: external tools (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: install ffmpeg, pandoc, LibreOffice and ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg pandoc imagemagick librsvg2-bin \
+            libreoffice-writer libreoffice-calc libreoffice-impress
+      - name: tfg doctor
+        run: cargo run -q --bin tfg -- doctor
+      - name: conversions through the real tools
+        run: cargo test -p transfigure --test real_tools -- --ignored --test-threads=1
