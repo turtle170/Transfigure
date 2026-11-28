@@ -375,6 +375,10 @@ fn found_tool_unlocks_routes() {
     let log = s.log();
     assert!(log.contains("-vn") && log.contains("libmp3lame"), "{log}");
     assert!(
+        log.contains("com.apple.quicktime.location.ISO6709="),
+        "GPS cleared: {log}"
+    );
+    assert!(
         err(&o).contains("lossy"),
         "mp3 is flagged lossy: {}",
         err(&o)

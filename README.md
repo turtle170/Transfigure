@@ -29,8 +29,6 @@ $ tfg compress my-project/ --as tar.zst
 
 ## 🚀 Quick start
 
-> Prebuilt packages arrive with **v0.1.0**. Until then, [build from source](#build-from-source) (one command).
-
 **macOS**: Homebrew or the install script
 
 ```bash
@@ -61,7 +59,9 @@ scoop bucket add turtle170 https://github.com/turtle170/scoop-bucket; scoop inst
 irm https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.ps1 | iex
 ```
 
-You get two commands, `tfg` and `transfigure`, which do the same thing.
+You get two commands, `tfg` and `transfigure`, which do the same thing. The install scripts check the download's SHA-256, need no admin rights, and put the binaries in `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\Transfigure\bin`). Prebuilt binaries cover macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64, any distribution) and Windows (x86_64).
+
+Then run `tfg doctor` to see which optional tools you already have.
 
 ## 🪄 Everyday commands
 
@@ -132,8 +132,14 @@ Benchmarks against the usual tools (ImageMagick, `tar`, `7z`, `jq`/`yq`) get pub
 You need a recent stable Rust toolchain.
 
 ```bash
-git clone https://github.com/turtle170/Transfigure && cd Transfigure && cargo install --path crates/tfg
+git clone https://github.com/turtle170/Transfigure && cd Transfigure && cargo install --locked --path crates/tfg
 ```
+
+## Documentation
+
+- [Using Transfigure](docs/usage.md): every command, flag, setting and key
+- [Changelog](CHANGELOG.md)
+- [Releasing](docs/releasing.md), for maintainers
 
 ## Contributing
 

@@ -107,6 +107,42 @@ fn ffmpeg_audio_and_video() {
     d.convert("clip.mp4", "sound.mp3", "mp3");
     d.convert("clip.mp4", "clip.gif", "gif");
     assert!(starts_with(&d.path("clip.gif"), b"GIF89a"));
+    // A location tag (as phones write) must not survive; the title must.
+    d.sh(
+        "ffmpeg",
+        &[
+            "-loglevel",
+            "error",
+            "-i",
+            "clip.mp4",
+            "-c",
+            "copy",
+            "-metadata",
+            "location=+40.7128-074.0060/",
+            "-metadata",
+            "title=Holiday",
+            "tagged.mov",
+        ],
+    );
+    d.convert("tagged.mov", "clean.mp4", "mp4");
+    let probe = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "format_tags",
+            "-of",
+            "default",
+        ])
+        .arg(d.path("clean.mp4"))
+        .output()
+        .unwrap();
+    let tags = String::from_utf8_lossy(&probe.stdout).to_lowercase();
+    assert!(
+        !tags.contains("location") && !tags.contains("40.7128"),
+        "{tags}"
+    );
+    assert!(tags.contains("holiday"), "{tags}");
 }
 
 #[test]

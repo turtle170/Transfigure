@@ -64,6 +64,14 @@ pub const VIDEO: &[&str] = &["mp4", "mkv", "webm", "mov", "avi"];
 
 pub struct Ffmpeg(pub Found);
 
+/// Metadata keys that hold a GPS position, cleared on every FFmpeg conversion.
+const LOCATION_TAGS: &[&str] = &[
+    "location",
+    "location-eng",
+    "com.apple.quicktime.location.ISO6709",
+    "com.android.capture.location",
+];
+
 impl Ffmpeg {
     /// Codec arguments for writing `to`.
     pub fn args_for(from: &Format, to: &Format, q: Quality) -> Vec<String> {
@@ -205,6 +213,11 @@ impl Converter for Ffmpeg {
                 .collect();
         args.push(os(input));
         args.extend(Self::args_for(from, to, opts.quality).into_iter().map(os));
+        // Phones record where a video was shot; never carry that into the output. Other
+        // tags (title, artist, album …) are kept.
+        for key in LOCATION_TAGS {
+            args.extend([os("-metadata"), os(format!("{key}="))]);
+        }
         args.push(os(output));
         run(&self.0.path, &args)
     }
@@ -424,6 +437,8 @@ impl Converter for ImageMagick {
         }
         // Only the first frame/page of multi-image inputs.
         args.push(os(format!("{}[0]", input.display())));
+        // Drop EXIF (including GPS) and other profiles, like the built-in image converters.
+        args.push(os("-strip"));
         if to.lossy {
             args.extend([os("-quality"), os(opts.quality.percent().to_string())]);
         }
