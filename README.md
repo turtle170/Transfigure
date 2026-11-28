@@ -74,6 +74,8 @@ tfg compress site/ --as 7z            # pack a folder (default: zip)
 tfg extract backup.tar.gz             # unpack, without the site/site/ nesting
 tfg info mystery-file                 # what is this, really?
 tfg route old.tar.gz new.zip          # show how tfg would get there
+tfg talk.mov talk.mp4                 # video, audio and documents use ffmpeg, pandoc …
+tfg doctor                            # … see which of those tools you have
 tfg                                   # open the terminal UI
 ```
 
@@ -105,13 +107,16 @@ Run `tfg` on its own to open the terminal UI:
 |---|---|---|
 | 🖼️ **Images** | PNG · JPEG · WebP · GIF · BMP · TIFF · ICO · QOI · TGA · PNM | ✅ read & write |
 | | AVIF | ✅ write |
-| | HEIC | 🔜 via ImageMagick (M3) |
+| | HEIC · SVG | ✅ read via ImageMagick |
 | 🧾 **Data** | JSON · YAML · TOML · CSV · XML · RON · MessagePack · CBOR | ✅ read & write |
 | 🗜️ **Archives** | ZIP · 7z · TAR · TAR.GZ · TAR.ZST · TAR.XZ · TAR.BZ2 · TAR.LZ4 · TAR.BR | ✅ create, extract & convert |
 | 📄 **Compressed files** | gzip · Zstandard · xz · bzip2 · LZ4 · Brotli | ✅ compress, decompress & convert |
-| 🎬 **Video** | MP4 · MKV · WebM · MOV | 🔜 via ffmpeg (M3) |
-| 🎵 **Audio** | MP3 · WAV · FLAC · Ogg · Opus · AAC | 🔜 via ffmpeg (M3) |
-| 📚 **Documents** | Markdown · HTML · PDF · DOCX · XLSX · PPTX · ODT · EPUB | 🔜 via pandoc / LibreOffice (M3) |
+| 🎬 **Video** | MP4 · MKV · WebM · MOV · AVI, and video → GIF | ✅ via ffmpeg |
+| 🎵 **Audio** | MP3 · WAV · FLAC · Ogg · Opus · AAC, and audio from video | ✅ via ffmpeg |
+| 📚 **Documents** | Markdown · HTML · DOCX · ODT · EPUB · RTF | ✅ via pandoc |
+| 🏢 **Office & PDF** | DOCX · XLSX · PPTX · ODT · ODS · ODP · RTF · CSV → PDF and each other | ✅ via LibreOffice |
+
+Formats marked "via" need that tool installed. If a conversion needs one you don't have, `tfg` names it and offers to install it with your package manager (Homebrew, apt, dnf, pacman, winget, Scoop …). Answer `y` and it installs it then carries on; answer `n` and it prints the command instead. Use `--yes` or `--no` to answer ahead of time; without a terminal the answer is always no.
 
 Within each kind, every format converts to every other. Run `tfg formats` for the live list and `tfg route A B` to see how any conversion happens.
 

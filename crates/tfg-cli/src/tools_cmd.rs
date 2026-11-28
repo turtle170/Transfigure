@@ -52,6 +52,7 @@ pub fn doctor(ctx: &Context) -> anyhow::Result<ExitCode> {
                 "builtin": ["images", "data", "archives"],
                 "tools": tools,
                 "auto_detect": ctx.config.tools.auto_detect,
+                "package_manager": TOOLS.iter().find_map(|t| t.install_command()).map(|c| c.manager),
                 "terminal": {"interactive": interactive, "truecolor": truecolor},
                 "config": config_path(),
             }))?
@@ -116,6 +117,15 @@ pub fn doctor(ctx: &Context) -> anyhow::Result<ExitCode> {
         }
     );
     println!();
+    let manager = TOOLS
+        .iter()
+        .find_map(|t| t.install_command())
+        .map(|c| c.manager);
+    println!(
+        "{} {}",
+        ui.bold("Package manager"),
+        manager.unwrap_or("none found (tools can be installed from their websites)")
+    );
     println!("{} {}", ui.bold("Config"), show(&config_path()));
     if missing > 0 {
         println!();

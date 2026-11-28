@@ -30,6 +30,7 @@ impl Sandbox {
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
+    #[cfg(unix)]
     fn log(&self) -> String {
         std::fs::read_to_string(self.path("fake.log")).unwrap_or_default()
     }

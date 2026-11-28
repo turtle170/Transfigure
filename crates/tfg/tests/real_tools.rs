@@ -96,8 +96,8 @@ fn ffmpeg_audio_and_video() {
             "-i",
             "sine=duration=1",
             "-shortest",
-            "-pix_fmt",
-            "yuv420p",
+            "-c:v",
+            "ffv1",
             "clip.mkv",
         ],
     );
