@@ -1,0 +1,68 @@
+name: Verify install
+
+# Installs the latest release the way users do (Homebrew tap, Scoop bucket, install
+# scripts) on fresh runners. Runs after each release and on demand.
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+jobs:
+  homebrew:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    name: brew (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - name: install from the tap
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv 2>/dev/null || true)"
+          brew install turtle170/tap/transfigure
+          brew test transfigure
+          tfg --version
+          echo '{"a": 1}' > a.json && tfg a.json a.toml && cat a.toml
+
+  scoop:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    name: scoop (windows)
+    runs-on: windows-latest
+    steps:
+      - name: install from the bucket
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install-scoop.ps1
+          ./install-scoop.ps1 -RunAsAdmin
+          $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
+          scoop bucket add turtle170 https://github.com/turtle170/scoop-bucket
+          scoop install transfigure
+          tfg --version
+          '{"a": 1}' | Set-Content a.json
+          tfg a.json a.toml
+          Get-Content a.toml
+
+  scripts:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    name: install script (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+    steps:
+      - name: curl | sh
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh
+          ~/.local/bin/tfg --version
+      - name: irm | iex
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.ps1 | iex
+          & "$env:LOCALAPPDATA\Programs\Transfigure\bin\tfg.exe" --version
