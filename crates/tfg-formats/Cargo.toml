@@ -1,0 +1,18 @@
+[package]
+name = "tfg-formats"
+description = "Transfigure conversion backends"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[features]
+default = ["images", "data", "archives"]
+images = []
+data = []
+archives = []
+
+[lints]
+workspace = true

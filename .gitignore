@@ -1,0 +1,14 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Local-only folders (not part of the repo)
+/Reference/
+/Checkpoints/
+/.claude/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

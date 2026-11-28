@@ -1,0 +1,27 @@
+[package]
+name = "transfigure"
+description = "Anything-to-anything converter, compressor and decompressor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "../../README.md"
+keywords = ["convert", "compress", "cli", "tui", "archive"]
+categories = ["command-line-utilities", "compression", "encoding"]
+default-run = "tfg"
+
+[[bin]]
+name = "tfg"
+path = "src/main.rs"
+
+[[bin]]
+name = "transfigure"
+path = "src/bin/transfigure.rs"
+
+[dependencies]
+tfg-cli.workspace = true
+
+[lints]
+workspace = true

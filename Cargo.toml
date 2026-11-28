@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+repository = "https://github.com/turtle170/Transfigure"
+authors = ["turtle170"]
+
+[workspace.dependencies]
+tfg-core = { path = "crates/tfg-core", version = "0.0.1" }
+tfg-formats = { path = "crates/tfg-formats", version = "0.0.1" }
+tfg-cli = { path = "crates/tfg-cli", version = "0.0.1" }
+tfg-tui = { path = "crates/tfg-tui", version = "0.0.1" }
+clap = { version = "4", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
