@@ -39,7 +39,7 @@ pub fn doctor(ctx: &Context) -> anyhow::Result<ExitCode> {
                 json!({
                     "id": t.id, "name": t.name, "found": f.is_some(),
                     "path": f.as_ref().map(|f| &f.path), "version": v,
-                    "unlocks": t.unlocks,
+                    "unlocks": t.unlocks, "speedup": t.is_speedup(),
                     "install": t.install_command().map(|c| c.to_string()),
                     "homepage": t.homepage,
                 })
@@ -78,6 +78,12 @@ pub fn doctor(ctx: &Context) -> anyhow::Result<ExitCode> {
                 t.name,
                 version.as_deref().unwrap_or("?"),
                 ui.dim(&show(&f.path)),
+            ),
+            None if t.is_speedup() => println!(
+                "  {} {:<width$}  {}",
+                ui.dim("·"),
+                t.name,
+                ui.dim("not found (optional speed-up)")
             ),
             None => {
                 missing += 1;
@@ -206,6 +212,65 @@ fn offer_one(ui: Ui, tool: &'static Tool, why: &str, answer: Answer) -> anyhow::
     }
     eprintln!("{} {} installed", ui.green("✓"), tool.name);
     Ok(true)
+}
+
+/// A speed-up (like 7-Zip for .7z) would help but isn't installed. Offer to install it;
+/// tfg works without it, so declining (or failing to install) never stops the work.
+/// Returns a line to print once the work is done when the speed-up wasn't installed.
+pub fn offer_speedup(ctx: &mut Context, tool: &'static Tool, what: &str) -> Option<String> {
+    if !ctx.config.tools.auto_detect || tool.find().is_some() {
+        return None;
+    }
+    let ui = ctx.ui;
+    let cmd = tool.install_command();
+    let later = match &cmd {
+        Some(c) => format!("{what} is faster with {}: install it with `{c}`", tool.name),
+        None => format!("{what} is faster with {}: {}", tool.name, tool.homepage),
+    };
+    let cmd = cmd?;
+    let interactive = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
+    let yes = match ctx.answer {
+        Answer::Yes => true,
+        Answer::No => false,
+        Answer::Ask if !interactive || ui.json => false,
+        Answer::Ask => {
+            eprintln!(
+                "{} {what} is faster with {}, which isn't installed (tfg can do it without).",
+                ui.yellow("!"),
+                ui.bold(tool.name)
+            );
+            if cmd.needs_sudo() {
+                eprintln!("  This uses sudo, so it may ask for your password.");
+            }
+            ask(&format!(
+                "  Install it now with `{}`? [y/N] ",
+                ui.accent(&cmd.to_string())
+            ))
+            .unwrap_or(false)
+        }
+    };
+    if !yes {
+        return Some(later);
+    }
+    eprintln!("{} running {}", ui.dim("→"), cmd);
+    match cmd.run() {
+        Ok(true) if tool.find().is_some() => {
+            eprintln!("{} {} installed", ui.green("✓"), tool.name);
+            ctx.engine = tfg_formats::engine();
+            None
+        }
+        Ok(true) => {
+            ui.warn(&format!(
+                "{} was installed but tfg can't find it yet (open a new terminal); continuing without it",
+                tool.name
+            ));
+            None
+        }
+        _ => {
+            ui.warn(&format!("`{cmd}` failed; continuing without {}", tool.name));
+            Some(later)
+        }
+    }
 }
 
 fn ask(prompt: &str) -> anyhow::Result<bool> {

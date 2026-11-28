@@ -79,6 +79,10 @@ Extracting:
 - Refuses entries that would escape the output folder (zip-slip and tar-slip), and absolute paths.
 - `gz` on a folder means `tar.gz`.
 
+Speed: files stream straight from disk into the compressor, and every format uses all your cores by default. gzip and zip are deflated in parallel chunks (like pigz, and the output is still one ordinary stream), bzip2 works like pbzip2, xz, zstd and 7z use their encoders' own threads. Extracting zip, tar and 7z writes files in parallel. (Decompressing a single `.bz2` or `.xz` stream stays on one core.) `jobs` in the settings caps the threads.
+
+For `.7z`, tfg uses [7-Zip](https://www.7-zip.org) when it's installed: it's faster and packs tighter than the built-in writer. If it isn't, `tfg compress --as 7z` asks once whether to install it; **n** still makes the archive with the built-in writer and prints the install command at the end.
+
 ## Finding out about files
 
 ```bash
@@ -97,6 +101,7 @@ Images, data files, archives and compression are built in. Video, audio, documen
 | [Pandoc](https://pandoc.org) | Markdown · HTML · DOCX · ODT · EPUB · RTF |
 | [LibreOffice](https://www.libreoffice.org) | Word, Excel, PowerPoint and OpenDocument between each other and → PDF; spreadsheets ↔ CSV |
 | [ImageMagick](https://imagemagick.org) | HEIC · SVG · AVIF input |
+| [7-Zip](https://www.7-zip.org) | Optional: faster, smaller `.7z` (tfg writes .7z without it) |
 
 When a conversion needs a tool you don't have, `tfg` asks:
 
@@ -109,7 +114,7 @@ When a conversion needs a tool you don't have, `tfg` asks:
 - **n** (or Enter) prints the command for you to run yourself, and installs nothing.
 - `--yes` and `--no` answer ahead of time. In a script, CI job or pipe, with `--json`, or with `--dry-run`, the answer is always **no**.
 
-To point `tfg` at a particular copy of a tool, set `TFG_FFMPEG`, `TFG_PANDOC`, `TFG_LIBREOFFICE` or `TFG_IMAGEMAGICK` to its path. To make `tfg` ignore external tools entirely, run `tfg config set tools.auto_detect false`.
+To point `tfg` at a particular copy of a tool, set `TFG_FFMPEG`, `TFG_PANDOC`, `TFG_LIBREOFFICE`, `TFG_IMAGEMAGICK` or `TFG_7ZIP` to its path. To make `tfg` ignore external tools entirely, run `tfg config set tools.auto_detect false`.
 
 ## The terminal UI
 

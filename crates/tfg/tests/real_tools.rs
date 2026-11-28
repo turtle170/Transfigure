@@ -1,4 +1,4 @@
-//! Conversions through the real external tools (ffmpeg, pandoc, LibreOffice, ImageMagick).
+//! Conversions through the real external tools (ffmpeg, pandoc, LibreOffice, ImageMagick, 7-Zip).
 //!
 //! These are `#[ignore]`d so a normal `cargo test` never depends on what's installed. CI
 //! installs the tools on Linux and runs them with `cargo test --test real_tools -- --ignored`.
@@ -207,4 +207,32 @@ fn doctor_finds_installed_tools() {
         assert_eq!(t["found"], true, "{t}");
         assert!(t["version"].is_string(), "{t}");
     }
+}
+
+#[test]
+#[ignore = "needs 7-Zip"]
+fn seven_zip_writes_7z_and_the_files_come_back_identical() {
+    let d = Dir::new();
+    let src = d.path("site");
+    std::fs::create_dir_all(src.join("css")).unwrap();
+    std::fs::create_dir_all(src.join("empty")).unwrap();
+    std::fs::write(src.join("index.html"), "<h1>hi</h1>".repeat(500)).unwrap();
+    std::fs::write(src.join("css/style.css"), "body{}").unwrap();
+    std::fs::write(src.join(".hidden"), "dot").unwrap();
+    let o = d.tfg(&["compress", "site", "--as", "7z", "--no"]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let e = String::from_utf8_lossy(&o.stderr);
+    assert!(!e.contains("faster with"), "7-Zip should be in use: {e}");
+    let o = d.tfg(&["extract", "site.7z", "-o", "back"]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let back = d.path("back/site");
+    assert_eq!(
+        std::fs::read(back.join("index.html")).unwrap(),
+        std::fs::read(src.join("index.html")).unwrap()
+    );
+    assert_eq!(
+        std::fs::read_to_string(back.join(".hidden")).unwrap(),
+        "dot"
+    );
+    assert!(back.join("empty").is_dir());
 }

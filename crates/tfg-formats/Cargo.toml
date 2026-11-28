@@ -33,13 +33,15 @@ bzip2 = { workspace = true, optional = true }
 lz4_flex = { workspace = true, optional = true }
 brotli = { workspace = true, optional = true }
 sevenz-rust2 = { workspace = true, optional = true }
+crc32fast = { workspace = true, optional = true }
+rayon = { workspace = true, optional = true }
 
 [features]
 default = ["images", "data", "archives", "external"]
 external = []
 images = ["dep:image"]
 data = ["dep:serde_yaml_ng", "dep:toml", "dep:csv", "dep:quick-xml", "dep:ron", "dep:rmp-serde", "dep:ciborium"]
-archives = ["dep:zip", "dep:tar", "dep:flate2", "dep:zstd", "dep:liblzma", "dep:bzip2", "dep:lz4_flex", "dep:brotli", "dep:sevenz-rust2"]
+archives = ["dep:zip", "dep:tar", "dep:flate2", "dep:zstd", "dep:liblzma", "dep:bzip2", "dep:lz4_flex", "dep:brotli", "dep:sevenz-rust2", "dep:crc32fast", "dep:rayon"]
 
 [lints]
 workspace = true

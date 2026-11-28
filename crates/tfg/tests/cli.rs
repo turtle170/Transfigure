@@ -507,3 +507,103 @@ fn transfigure_alias_matches_tfg() {
     ok(&a);
     assert_eq!(a.stdout, s.tfg(&["--version"]).stdout);
 }
+
+/// A fake 7-Zip that records how it was called, then fails, so tfg must fall back.
+#[cfg(unix)]
+const FAILING_7ZZ: &str =
+    "[ \"$1\" = i ] && { echo; echo '7-Zip (z) 99.01 fake'; exit 0; }\nexit 2\n";
+
+#[cfg(unix)]
+fn site(s: &Sandbox) {
+    s.write("site/index.html", "<h1>hi</h1>");
+    s.write("site/css/style.css", "body{}");
+    s.write("site/.well-known/x", "dot");
+}
+
+#[cfg(unix)]
+fn round_trips(s: &Sandbox, archive: &str) {
+    let o = s.tfg(&["extract", archive, "-o", "back"]);
+    ok(&o);
+    let back = s.path("back/site");
+    assert_eq!(
+        std::fs::read_to_string(back.join("css/style.css")).unwrap(),
+        "body{}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(back.join(".well-known/x")).unwrap(),
+        "dot"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn seven_zip_is_used_when_found_and_the_builtin_writer_covers_a_failure() {
+    let s = Sandbox::new();
+    s.fake_tool("7zz", FAILING_7ZZ);
+    site(&s);
+    let o = s.tfg(&["compress", "site", "--as", "7z"]);
+    ok(&o);
+    assert!(s.log().contains("7zz a -t7z -mx5 -mmt=on"), "{}", s.log());
+    assert!(
+        !err(&o).contains("faster with"),
+        "no offer when it's installed"
+    );
+    round_trips(&s, "site.7z");
+}
+
+#[cfg(unix)]
+#[test]
+fn declining_seven_zip_still_compresses_then_prints_the_install_command() {
+    let s = Sandbox::new();
+    s.fake_tool("brew", "exit 1\n");
+    site(&s);
+    // --no, and no terminal at all (as in scripts): both carry on without 7-Zip.
+    for (args, archive) in [
+        (&["compress", "site", "--as", "7z", "--no"][..], "site.7z"),
+        (&["site", "site2.7z"][..], "site2.7z"),
+    ] {
+        let o = s.tfg(args);
+        ok(&o);
+        assert!(s.path(archive).is_file());
+        let e = err(&o);
+        assert!(e.contains("brew install sevenzip"), "{e}");
+    }
+    assert!(
+        !s.log().contains("brew install"),
+        "nothing installed: {}",
+        s.log()
+    );
+    round_trips(&s, "site.7z");
+}
+
+#[cfg(unix)]
+#[test]
+fn yes_installs_seven_zip_then_uses_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let s = Sandbox::new();
+    let template = s.path("7zz.template");
+    std::fs::write(
+        &template,
+        format!("#!/bin/sh\necho \"7zz $@\" >> \"$TFG_FAKE_LOG\"\n{FAILING_7ZZ}"),
+    )
+    .unwrap();
+    std::fs::set_permissions(&template, std::fs::Permissions::from_mode(0o755)).unwrap();
+    s.fake_tool(
+        "brew",
+        &format!(
+            "[ \"$1 $2\" = \"install sevenzip\" ] || exit 1\ncp \"{}\" \"$(dirname \"$0\")/7zz\"\n",
+            template.display()
+        ),
+    );
+    site(&s);
+    let o = s.tfg(&["compress", "site", "--as", "7z", "--yes"]);
+    ok(&o);
+    let log = s.log();
+    assert!(log.contains("brew install sevenzip"), "{log}");
+    assert!(
+        log.contains("7zz a -t7z"),
+        "used right after installing: {log}"
+    );
+    assert!(err(&o).contains("7-Zip installed"), "{}", err(&o));
+    round_trips(&s, "site.7z");
+}

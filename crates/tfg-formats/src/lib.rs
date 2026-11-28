@@ -47,12 +47,22 @@ pub fn engine() -> Engine {
 
 /// An engine with only the built-in (pure Rust) backends.
 pub fn builtin_engine() -> Engine {
+    #[cfg(feature = "archives")]
+    archive::set_sevenzip(None);
     Engine::new(builtin())
 }
 
-/// An engine with the built-in backends plus the given external tools.
+/// An engine with the built-in backends plus the given external tools. Also switches
+/// on the speed-ups among them (7-Zip for .7z), process-wide.
 #[cfg(feature = "external")]
 pub fn engine_for(tools: &external::tools::Available) -> Engine {
+    #[cfg(feature = "archives")]
+    archive::set_sevenzip(tools.get("7zip").map(|f| f.path.clone()));
+    engine_with(tools)
+}
+
+#[cfg(feature = "external")]
+fn engine_with(tools: &external::tools::Available) -> Engine {
     use external::*;
     let mut c = builtin();
     if let Some(f) = tools.get("ffmpeg") {
@@ -74,7 +84,8 @@ pub fn engine_for(tools: &external::tools::Available) -> Engine {
 #[cfg(feature = "external")]
 pub fn full_engine() -> &'static Engine {
     static FULL: std::sync::OnceLock<Engine> = std::sync::OnceLock::new();
-    FULL.get_or_init(|| engine_for(&external::tools::Available::all()))
+    // Only for "what would need a tool" questions: it must not switch speed-ups on.
+    FULL.get_or_init(|| engine_with(&external::tools::Available::all()))
 }
 
 /// When `engine` can't convert `from` → `to` but would with more tools installed, the

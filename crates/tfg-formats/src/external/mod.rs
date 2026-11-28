@@ -172,6 +172,51 @@ impl Ffmpeg {
     }
 }
 
+/// The encoders an ffmpeg build has, asked once per executable.
+fn encoders(ffmpeg: &Path) -> std::collections::HashSet<String> {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    static CACHE: Mutex<Option<HashMap<std::path::PathBuf, std::collections::HashSet<String>>>> =
+        Mutex::new(None);
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    cache
+        .get_or_insert_with(HashMap::new)
+        .entry(ffmpeg.to_path_buf())
+        .or_insert_with(|| {
+            let out = std::process::Command::new(ffmpeg)
+                .args(["-hide_banner", "-encoders"])
+                .stdin(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .output();
+            let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+            text.unwrap_or_default()
+                .lines()
+                // " A....D libvorbis   …": flags, then the encoder name.
+                .filter_map(|l| l.split_whitespace().nth(1).map(str::to_string))
+                .collect()
+        })
+        .clone()
+}
+
+/// Some ffmpeg builds (recent Homebrew ones, for example) leave out libvorbis or libopus.
+/// ffmpeg's own encoders can stand in; they're marked experimental and want stereo.
+fn native_fallbacks(ffmpeg: &Path, mut args: Vec<String>) -> Vec<String> {
+    let has = encoders(ffmpeg);
+    if has.is_empty() {
+        return args;
+    }
+    for (lib, native) in [("libvorbis", "vorbis"), ("libopus", "opus")] {
+        if let Some(i) = args.iter().position(|a| a == lib)
+            && !has.contains(lib)
+            && has.contains(native)
+        {
+            args[i] = native.to_string();
+            args.extend(["-strict", "-2", "-ac", "2"].map(String::from));
+        }
+    }
+    args
+}
+
 impl Converter for Ffmpeg {
     fn name(&self) -> &'static str {
         "ffmpeg"
@@ -212,7 +257,8 @@ impl Converter for Ffmpeg {
                 .map(os)
                 .collect();
         args.push(os(input));
-        args.extend(Self::args_for(from, to, opts.quality).into_iter().map(os));
+        let codec_args = native_fallbacks(&self.0.path, Self::args_for(from, to, opts.quality));
+        args.extend(codec_args.into_iter().map(os));
         // Phones record where a video was shot; never carry that into the output. Other
         // tags (title, artist, album …) are kept.
         for key in LOCATION_TAGS {

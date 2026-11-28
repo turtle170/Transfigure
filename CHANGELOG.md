@@ -2,6 +2,19 @@
 
 All notable changes to Transfigure. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Faster
+
+- Every archive and compression format uses all cores by default, and files stream straight into the compressor. Parallel gzip (pigz-style, one ordinary gzip stream), parallel bzip2 (pbzip2-style), multi-threaded xz, zstd and 7z, and parallel zip (each entry, and large entries in chunks). On a 216 MB folder: tar.gz 2.0 s → 0.44 s, zip → 0.55 s, tar.zst 0.23 s.
+- Extracting zip, tar.* and 7z writes files in parallel (zip: 0.17 s for the same folder).
+- `.7z` uses 7-Zip when it's installed (faster and smaller). If it isn't, tfg offers to install it; declining still writes the archive and prints the install command. `tfg doctor` lists 7-Zip as an optional speed-up.
+- Faster deflate everywhere (zlib-rs backend).
+
+### Fixed
+
+- Ogg and Opus output with ffmpeg builds that lack libvorbis or libopus (recent Homebrew): tfg falls back to ffmpeg's own encoders.
+
 ## 0.1.0
 
 The first release. One command, `tfg` (or `transfigure`), converts files, compresses and extracts.

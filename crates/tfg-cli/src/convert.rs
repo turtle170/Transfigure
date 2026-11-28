@@ -102,7 +102,20 @@ pub fn run(
     if ctx.dry_run {
         return dry_run(ctx, &jobs, problems.len());
     }
-    execute(ctx, &jobs, problems.len())
+    let speedup = if target.id == "7z" {
+        crate::tools_cmd::offer_speedup(
+            ctx,
+            &tfg_formats::external::tools::SEVENZIP,
+            "Creating .7z archives",
+        )
+    } else {
+        None
+    };
+    let code = execute(ctx, &jobs, problems.len())?;
+    if let Some(line) = speedup {
+        ctx.ui.note(&line);
+    }
+    Ok(code)
 }
 
 /// If some inputs need a tool that isn't installed, offer to install it, then rebuild the

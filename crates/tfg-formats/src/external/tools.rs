@@ -128,7 +128,36 @@ pub static IMAGEMAGICK: Tool = Tool {
 };
 
 /// Every external tool, in the order `tfg doctor` lists them.
-pub static TOOLS: &[&Tool] = &[&FFMPEG, &PANDOC, &LIBREOFFICE, &IMAGEMAGICK];
+/// Optional: tfg writes .7z itself, but 7-Zip's encoder is faster and packs tighter.
+pub static SEVENZIP: Tool = Tool {
+    id: "7zip",
+    name: "7-Zip",
+    bins: &["7zz", "7z", "7za"],
+    version_arg: "i",
+    unlocks: "faster, smaller .7z archives (optional: tfg can write .7z without it)",
+    homepage: "https://www.7-zip.org/download.html",
+    packages: Packages {
+        brew: Some("sevenzip"),
+        brew_cask: false,
+        apt: Some("7zip"),
+        dnf: Some("p7zip-plugins"),
+        pacman: Some("7zip"),
+        zypper: Some("7zip"),
+        apk: Some("7zip"),
+        winget: Some("7zip.7zip"),
+        scoop: Some("7zip"),
+        choco: Some("7zip"),
+    },
+};
+
+pub static TOOLS: &[&Tool] = &[&FFMPEG, &PANDOC, &LIBREOFFICE, &IMAGEMAGICK, &SEVENZIP];
+
+impl Tool {
+    /// Speed-ups are tools tfg can do without; nothing needs them to convert.
+    pub fn is_speedup(&self) -> bool {
+        self.id == "7zip"
+    }
+}
 
 pub fn by_id(id: &str) -> Option<&'static Tool> {
     TOOLS.iter().copied().find(|t| t.id == id)
@@ -182,6 +211,14 @@ impl Tool {
                 }
             }
         }
+        // 7-Zip's Windows installer doesn't add itself to PATH.
+        if self.id == "7zip" && cfg!(windows) {
+            for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+                if let Some(pf) = std::env::var_os(var) {
+                    v.push(PathBuf::from(pf).join("7-Zip\\7z.exe"));
+                }
+            }
+        }
         if cfg!(target_os = "macos") {
             // Homebrew isn't always on PATH for GUI-launched terminals.
             for prefix in ["/opt/homebrew/bin", "/usr/local/bin"] {
@@ -205,7 +242,8 @@ impl Tool {
         let line = text.lines().find(|l| !l.trim().is_empty())?;
         Some(
             line.split_whitespace()
-                .find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()))
+                // A version: starts with a digit and has a dot ("7-Zip" is a name, "26.06" isn't).
+                .find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()) && w.contains('.'))
                 .unwrap_or(line.trim())
                 .trim_end_matches(',')
                 .to_string(),

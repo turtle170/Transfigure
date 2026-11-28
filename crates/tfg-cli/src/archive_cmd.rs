@@ -7,13 +7,14 @@ use anyhow::bail;
 use serde_json::json;
 use tfg_core::job;
 use tfg_formats::archive;
+use tfg_formats::external::tools::SEVENZIP;
 
 use crate::Context;
 use crate::convert::{detect, lookup};
 use crate::ui::show;
 
 pub fn compress(
-    ctx: &Context,
+    ctx: &mut Context,
     path: &Path,
     format: Option<&str>,
     out_dir: Option<&Path>,
@@ -44,11 +45,17 @@ pub fn compress(
         );
         return Ok(ExitCode::SUCCESS);
     }
+    let speedup = (fmt.id == "7z")
+        .then(|| crate::tools_cmd::offer_speedup(ctx, &SEVENZIP, "Creating .7z archives"));
     let q = ctx.opts.quality;
     let written = job::write_atomically(&output, ctx.overwrite, |staged| {
         archive::compress_into(path, fmt, staged, q)
     })?;
-    finish(ctx, path, &written, "compressed")
+    let code = finish(ctx, path, &written, "compressed")?;
+    if let Some(Some(line)) = speedup {
+        ctx.ui.note(&line);
+    }
+    Ok(code)
 }
 
 pub fn extract(

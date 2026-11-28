@@ -218,7 +218,7 @@ fn dispatch(cli: Cli, ui: Ui) -> anyhow::Result<ExitCode> {
     match &cli.command {
         Some(Command::Doctor) => tools_cmd::doctor(&ctx),
         Some(Command::Compress { path, format }) => {
-            archive_cmd::compress(&ctx, path, format.as_deref(), ctx.out_dir())
+            archive_cmd::compress(&mut ctx, path, format.as_deref(), out_dir.as_deref())
         }
         Some(Command::Extract { archive }) => archive_cmd::extract(&ctx, archive, ctx.out_dir()),
         Some(Command::Info { file }) => inspect::info(&ctx, file),
