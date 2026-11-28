@@ -1,0 +1,71 @@
+title: Home
+description: Transfigure (tfg) is a fast, local, open-source tool that converts anything to anything, and compresses and extracts the rest. CLI and terminal UI for macOS, Linux and Windows.
+---
+<section class="hero">
+  <div class="wrap">
+    <h1>Point it at a file.<br>Say what you want.</h1>
+    <p class="lede">Transfigure is one fast, local, open-source command that converts anything to anything, and compresses and extracts whatever's left.</p>
+    <div class="cta">
+      <a class="btn primary" href="/download">Download <span class="version" data-latest-version></span></a>
+      <a class="btn" href="/features">See what it does</a>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:8px">
+  <div class="wrap">
+    <figure>
+      <div class="terminal"><img src="/assets/demo.gif" width="1280" height="720" alt="A terminal running tfg: photo.png becomes photo.webp, data.json becomes YAML, a folder is compressed to tar.zst, then the terminal UI converts a photo to AVIF and a JSON file to TOML."></div>
+      <figcaption>The command line and the terminal UI, recorded live.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>One command, one syntax</h2>
+    <p class="sub">No more remembering whether it's <code>convert</code>, <code>ffmpeg -i</code>, <code>tar -czvf</code> or <code>7z a</code>.</p>
+    <div class="code"><pre><span class="prompt">$</span> tfg vacation.heic vacation.png        <span class="c"># formats come from the extensions</span>
+<span class="prompt">$</span> tfg *.png --to webp -o web/          <span class="c"># batch, in parallel</span>
+<span class="prompt">$</span> tfg config.yaml config.json          <span class="c"># data formats too</span>
+<span class="prompt">$</span> tfg talk.mov talk.mp4                <span class="c"># video, audio and documents via ffmpeg, pandoc …</span>
+<span class="prompt">$</span> tfg compress my-project/ --as tar.zst
+<span class="prompt">$</span> tfg extract backup.7z
+<span class="prompt">$</span> tfg                                  <span class="c"># or open the terminal UI</span></pre></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Why Transfigure</h2>
+    <p class="sub">Small, fast, and careful with your files.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">🧭</div><h3>It finds the route</h3><p>Formats are nodes in a graph and converters are edges. tfg chains steps, like <code>md → docx → pdf</code>, and picks the least lossy path.</p></div>
+      <div class="card"><div class="icon">🔎</div><h3>Honest about quality</h3><p>Every lossy step is flagged before it runs. Never silently.</p></div>
+      <div class="card"><div class="icon">🛡️</div><h3>Safe by default</h3><p>Never overwrites, writes atomically, cleans up after Ctrl+C, and blocks zip-slip on extract.</p></div>
+      <div class="card"><div class="icon">🔋</div><h3>Batteries included</h3><p>Images, data and archives are built in. Video, audio and documents use ffmpeg, pandoc or LibreOffice, and tfg offers to install them.</p></div>
+      <div class="card"><div class="icon">🔒</div><h3>Local and private</h3><p>Pure Rust, no cloud, no telemetry. Photo location data is stripped from what it writes.</p></div>
+      <div class="card"><div class="icon">🧩</div><h3>Scriptable</h3><p><code>--json</code> output, stable exit codes, and no prompts when there's no terminal.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Fast</h2>
+    <p class="sub">Measured on an Apple Silicon Mac against the tools that ship with macOS, on the same files.</p>
+    <figure>
+      <div class="terminal"><img src="/assets/bench.gif" width="1280" height="720" loading="lazy" alt="Benchmark: converting 40 photos to JPEG took 0.66 seconds with macOS sips and 0.04 seconds with tfg. Compressing a 216 MB folder to tar.gz took 4.1 seconds with tar and 2.0 seconds with tfg, with a slightly smaller result."></div>
+      <figcaption>40 photos to JPEG: about 15× faster than <code>sips</code>. A 216 MB folder to tar.gz: about 2× faster than <code>tar</code>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap" style="text-align:center">
+    <h2>Get it in one line</h2>
+    <p class="sub">macOS, Linux and Windows. No admin rights needed.</p>
+    <div class="code" style="max-width:760px;margin-inline:auto;text-align:left"><pre>curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh</pre></div>
+    <div class="cta"><a class="btn primary" href="/download">All download options</a></div>
+  </div>
+</section>

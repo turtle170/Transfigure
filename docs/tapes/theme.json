@@ -1,0 +1,8 @@
+{
+  "name": "Transfigure",
+  "black": "#15151C", "red": "#F87171", "green": "#4ADE80", "yellow": "#FACC15",
+  "blue": "#38BDF8", "magenta": "#8B7CFF", "cyan": "#38BDF8", "white": "#E6E6EB",
+  "brightBlack": "#8A8A96", "brightRed": "#F87171", "brightGreen": "#4ADE80", "brightYellow": "#FACC15",
+  "brightBlue": "#38BDF8", "brightMagenta": "#A99BFF", "brightCyan": "#7DD3FC", "brightWhite": "#FFFFFF",
+  "background": "#0B0B0F", "foreground": "#E6E6EB", "selection": "#24203F", "cursor": "#8B7CFF"
+}

@@ -1,0 +1,83 @@
+title: Download
+description: Install Transfigure on macOS, Linux or Windows with one command, Homebrew, Scoop, Cargo, or a direct download.
+---
+<div class="page">
+  <div class="wrap">
+    <h1>Download Transfigure</h1>
+    <p class="lede">Latest release: <strong data-latest-version>v0.1.0</strong>. You get two commands, <code>tfg</code> and <code>transfigure</code>, which do the same thing.</p>
+
+    <div class="tabs" role="tablist" aria-label="Your system">
+      <button role="tab" id="tab-mac" aria-controls="panel-mac" aria-selected="true">macOS</button>
+      <button role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="false">Linux</button>
+      <button role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="false">Windows</button>
+      <button role="tab" id="tab-cargo" aria-controls="panel-cargo" aria-selected="false">From source</button>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac">
+      <h3>Homebrew</h3>
+      <div class="code"><pre>brew install turtle170/tap/transfigure</pre></div>
+      <h3>Install script</h3>
+      <div class="code"><pre>curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh</pre></div>
+      <p class="fine">Works on Apple Silicon and Intel. The script checks the download's SHA-256 and installs into <code>~/.local/bin</code> without sudo.</p>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" hidden>
+      <h3>Install script</h3>
+      <div class="code"><pre>curl -fsSL https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.sh | sh</pre></div>
+      <h3>Homebrew</h3>
+      <div class="code"><pre>brew install turtle170/tap/transfigure</pre></div>
+      <p class="fine">Static builds for x86_64 and ARM64 that run on any distribution. The script checks the SHA-256 and installs into <code>~/.local/bin</code> without sudo.</p>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden>
+      <h3>Scoop</h3>
+      <div class="code"><pre>scoop bucket add turtle170 https://github.com/turtle170/scoop-bucket
+scoop install transfigure</pre></div>
+      <h3>PowerShell</h3>
+      <div class="code"><pre>irm https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-installer.ps1 | iex</pre></div>
+      <p class="fine">x86_64 (ARM64 Windows runs it too). Installs into <code>%LOCALAPPDATA%\Programs\Transfigure\bin</code> and adds it to your PATH, no admin rights needed.</p>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-cargo" aria-labelledby="tab-cargo" hidden>
+      <h3>Cargo</h3>
+      <div class="code"><pre>cargo install --locked transfigure</pre></div>
+      <h3>From a clone</h3>
+      <div class="code"><pre>git clone https://github.com/turtle170/Transfigure && cd Transfigure
+cargo install --locked --path crates/tfg</pre></div>
+      <p class="fine">Needs a recent stable Rust toolchain (1.88 or newer).</p>
+    </div>
+
+    <section>
+      <h2>Direct downloads</h2>
+      <p class="sub">Each archive has a <code>.sha256</code> file next to it on the release page.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>System</th><th>File</th></tr></thead>
+          <tbody>
+            <tr><td>macOS, Apple Silicon</td><td><a href="https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-aarch64-apple-darwin.tar.gz">transfigure-aarch64-apple-darwin.tar.gz</a></td></tr>
+            <tr><td>macOS, Intel</td><td><a href="https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-x86_64-apple-darwin.tar.gz">transfigure-x86_64-apple-darwin.tar.gz</a></td></tr>
+            <tr><td>Linux, x86_64</td><td><a href="https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-x86_64-unknown-linux-musl.tar.gz">transfigure-x86_64-unknown-linux-musl.tar.gz</a></td></tr>
+            <tr><td>Linux, ARM64</td><td><a href="https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-aarch64-unknown-linux-musl.tar.gz">transfigure-aarch64-unknown-linux-musl.tar.gz</a></td></tr>
+            <tr><td>Windows, x86_64</td><td><a href="https://github.com/turtle170/Transfigure/releases/latest/download/transfigure-x86_64-pc-windows-msvc.zip">transfigure-x86_64-pc-windows-msvc.zip</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>After installing</h2>
+      <div class="code"><pre><span class="prompt">$</span> tfg --help      <span class="c"># every command</span>
+<span class="prompt">$</span> tfg doctor      <span class="c"># which optional tools you have</span>
+<span class="prompt">$</span> tfg             <span class="c"># the terminal UI</span></pre></div>
+    </section>
+
+    <section class="card" style="text-align:center;padding:32px">
+      <h2 style="margin-bottom:6px">Like it? Star it on GitHub</h2>
+      <p class="sub" style="margin-bottom:20px">Stars help other people find Transfigure. The source, issues and every release live there too.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/turtle170/Transfigure"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 01.67.42l1.88 3.8 4.2.61a.75.75 0 01.41 1.28l-3.04 2.96.72 4.18a.75.75 0 01-1.09.79L8 12.33l-3.75 1.97a.75.75 0 01-1.09-.79l.72-4.18L.84 6.36a.75.75 0 01.41-1.28l4.2-.61L7.33.67A.75.75 0 018 .25z"/></svg>Star on GitHub</a>
+        <a class="btn" href="https://github.com/turtle170/Transfigure/releases">All releases</a>
+      </div>
+    </section>
+  </div>
+</div>

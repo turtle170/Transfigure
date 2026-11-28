@@ -14,8 +14,7 @@ One fast, local, open-source tool that converts anything to anything, and compre
 ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black)
 ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white)
 
-<!-- DEMO GIF: recorded with VHS once the TUI lands (milestone M2). Path: docs/assets/demo.gif -->
-<!-- <img src="docs/assets/demo.gif" alt="tfg converting files in the CLI and TUI" width="760"> -->
+<img src="docs/assets/demo.gif" alt="tfg converting files in the CLI and the terminal UI" width="760">
 
 </div>
 
@@ -122,10 +121,9 @@ Within each kind, every format converts to every other. Run `tfg formats` for th
 
 ## ⚡ Speed
 
-<!-- BENCHMARK GIF: hyperfine runs vs. the usual tools, recorded for v0.1.0. Path: docs/assets/bench.gif -->
-<!-- <img src="docs/assets/bench.gif" alt="tfg benchmark" width="760"> -->
+<img src="docs/assets/bench.gif" alt="tfg against macOS sips and tar on the same files" width="760">
 
-Benchmarks against the usual tools (ImageMagick, `tar`, `7z`, `jq`/`yq`) get published with v0.1.0.
+On an Apple Silicon Mac, against the tools that ship with macOS: 40 photos to JPEG in 0.04 s (`sips`: 0.66 s), and a 216 MB folder to tar.gz in 2.0 s (`tar -czf`: 4.1 s), with a slightly smaller archive. Both archives extract to identical files. Re-record with `vhs docs/tapes/bench.tape`.
 
 ## Build from source
 
@@ -137,6 +135,7 @@ git clone https://github.com/turtle170/Transfigure && cd Transfigure && cargo in
 
 ## Documentation
 
+- [Website](https://transfigure.twgtsw.workers.dev): overview, downloads and a feedback form
 - [Using Transfigure](docs/usage.md): every command, flag, setting and key
 - [Changelog](CHANGELOG.md)
 - [Releasing](docs/releasing.md), for maintainers

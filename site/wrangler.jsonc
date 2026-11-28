@@ -1,0 +1,24 @@
+// Transfigure website on Cloudflare Workers (worker name "transfigure").
+// Deploy from this folder: python3 build.py && wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "transfigure",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "transfigure-feedback",
+      "database_id": "c1f9e3d2-b9ef-423a-8b72-d3b7b535c9a6"
+    }
+  ],
+  "observability": { "enabled": true }
+}

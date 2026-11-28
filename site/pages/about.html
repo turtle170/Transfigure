@@ -1,0 +1,36 @@
+title: About
+description: Why Transfigure exists, how it's built, and how to get involved.
+---
+<div class="page">
+  <div class="wrap prose">
+    <h1>About Transfigure</h1>
+    <p class="lede">A single, friendly command for the file chores everyone has: turn this into that, pack this up, unpack that.</p>
+
+    <h2>Why it exists</h2>
+    <p>Converting files usually means remembering a different tool for every job, each with its own flags: ImageMagick for images, ffmpeg for video, pandoc for documents, <code>tar</code>, <code>zip</code> and <code>7z</code> for archives, and a one-off script for JSON to YAML. Transfigure puts one syntax in front of all of them: <code>tfg input output</code>.</p>
+    <p>It does the common work itself, in fast native code. For the heavy formats (video, office documents) it drives the best free tools rather than reinventing them, and helps you install them when they're missing.</p>
+
+    <h2>Principles</h2>
+    <ul>
+      <li><strong>Local and private.</strong> Your files never leave your machine. No accounts, no cloud, no telemetry.</li>
+      <li><strong>Honest.</strong> If a conversion loses quality, it says so before it runs.</li>
+      <li><strong>Careful.</strong> It never overwrites by default, never leaves half-written files, and never extracts outside the folder you chose.</li>
+      <li><strong>Scriptable.</strong> Stable exit codes and <code>--json</code> output, so it fits in pipelines and CI.</li>
+    </ul>
+
+    <h2>How it's built</h2>
+    <p>Transfigure is written in Rust. Formats are nodes in a graph and each converter adds weighted edges, so a route like <code>tar.gz → folder → zip</code> or <code>md → docx → pdf</code> is a shortest-path search. Jobs run in parallel across your CPU cores. The terminal UI is built with <a href="https://ratatui.rs">Ratatui</a>.</p>
+    <p>Images, data files and archives are handled by well-tested Rust libraries. Video and audio go through <a href="https://ffmpeg.org">FFmpeg</a>, documents through <a href="https://pandoc.org">Pandoc</a> and <a href="https://www.libreoffice.org">LibreOffice</a>, and phone photos and vector images through <a href="https://imagemagick.org">ImageMagick</a>.</p>
+
+    <h2>Open source</h2>
+    <p>Transfigure is free software under the <a href="https://github.com/turtle170/Transfigure/blob/main/LICENSE">Apache License 2.0</a>. It's made by <a href="https://github.com/turtle170">turtle170</a>.</p>
+    <ul>
+      <li><a href="https://github.com/turtle170/Transfigure">Source code</a> and <a href="https://github.com/turtle170/Transfigure/issues">issue tracker</a></li>
+      <li><a href="https://github.com/turtle170/Transfigure/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/turtle170/Transfigure/blob/main/CONTRIBUTING.md">Contributing guide</a></li>
+    </ul>
+
+    <h2>What's next</h2>
+    <p>Ideas on the list include a watch mode (<code>tfg watch photos/ --to webp</code>), a plugin system for new converters, and keeping chosen metadata. Tell us what you'd use on the <a href="/feedback">feedback page</a>.</p>
+  </div>
+</div>

@@ -1,0 +1,77 @@
+title: Features
+description: What Transfigure converts, how it finds a route between formats, the terminal UI, and the optional tools that add video, audio and documents.
+---
+<div class="page">
+  <div class="wrap">
+    <h1>What Transfigure does</h1>
+    <p class="lede">Convert between formats, compress and extract archives, from the command line or a full-screen terminal UI. Everything runs on your machine.</p>
+
+    <section style="padding-top:0">
+      <h2>Formats</h2>
+      <p class="sub">Within each kind, every format converts to every other. Run <code>tfg formats</code> for the live list.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kind</th><th>Formats</th><th>Needs</th></tr></thead>
+          <tbody>
+            <tr><td>🖼️ Images</td><td>PNG · JPEG · WebP · GIF · BMP · TIFF · ICO · QOI · TGA · PNM, and AVIF output</td><td><span class="badge ok">built in</span></td></tr>
+            <tr><td>🧾 Data</td><td>JSON · YAML · TOML · CSV · XML · RON · MessagePack · CBOR</td><td><span class="badge ok">built in</span></td></tr>
+            <tr><td>🗜️ Archives</td><td>ZIP · 7z · TAR · TAR.GZ · TAR.ZST · TAR.XZ · TAR.BZ2 · TAR.LZ4 · TAR.BR</td><td><span class="badge ok">built in</span></td></tr>
+            <tr><td>📄 Compressed files</td><td>gzip · Zstandard · xz · bzip2 · LZ4 · Brotli</td><td><span class="badge ok">built in</span></td></tr>
+            <tr><td>🎬 Video</td><td>MP4 · MKV · WebM · MOV · AVI, and video → GIF</td><td><span class="badge tool">FFmpeg</span></td></tr>
+            <tr><td>🎵 Audio</td><td>MP3 · WAV · FLAC · Ogg · Opus · AAC, and audio from video</td><td><span class="badge tool">FFmpeg</span></td></tr>
+            <tr><td>📚 Documents</td><td>Markdown · HTML · DOCX · ODT · EPUB · RTF</td><td><span class="badge tool">Pandoc</span></td></tr>
+            <tr><td>🏢 Office &amp; PDF</td><td>Word, Excel, PowerPoint and OpenDocument between each other and → PDF; spreadsheets ↔ CSV</td><td><span class="badge tool">LibreOffice</span></td></tr>
+            <tr><td>📱 Phone photos &amp; vectors</td><td>HEIC · SVG · AVIF input</td><td><span class="badge tool">ImageMagick</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>It finds the route for you</h2>
+      <p class="sub">Formats are nodes in a graph and converters are edges, each weighted by cost and by whether it loses quality. When there's no direct converter, tfg chains steps and takes the cheapest, least lossy path.</p>
+      <div class="code"><pre><span class="prompt">$</span> tfg route backup.tar.gz backup.zip
+tar.gz → directory → zip  2 steps, cost 20, lossless
+  1. tar.gz → directory  [archives] lossless
+  2. directory → zip  [archives] lossless</pre></div>
+      <p>Lossy steps are always flagged before they run. <code>--quality low|balanced|high|lossless</code> sets how much lossy formats keep: JPEG and WebP quality, MP3 bitrate, video CRF and compression level.</p>
+    </section>
+
+    <section>
+      <h2>Optional tools, installed when you need them</h2>
+      <p class="sub">Images, data and archives need nothing else. For video, audio and documents, tfg drives free tools you may already have.</p>
+      <div class="code"><pre><span class="prompt">$</span> tfg talk.mp4 talk.mp3
+! Converting MP4 to MP3 needs FFmpeg, which isn't installed.
+  Install it now with `brew install ffmpeg`? [y/N]</pre></div>
+      <ul class="prose">
+        <li><strong>y</strong> installs it with your package manager (Homebrew, apt, dnf, pacman, winget, Scoop …) and carries on.</li>
+        <li><strong>n</strong> prints the command for you to run yourself.</li>
+        <li>In scripts and CI it never asks, and never installs anything.</li>
+        <li><code>tfg doctor</code> shows what's installed and what each tool unlocks.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>A terminal UI when you'd rather not type</h2>
+      <p class="sub">Run <code>tfg</code> on its own.</p>
+      <div class="grid">
+        <div class="card"><h3>Drop or search</h3><p>Drag a file onto the window, paste a path, or type <code>@</code> and part of a name to fuzzy-search the folder.</p></div>
+        <div class="card"><h3>Pick a target</h3><p>Everything the file can become, grouped and filterable, with lossy targets marked.</p></div>
+        <div class="card"><h3>Queue</h3><p>Jobs run in the background with progress. Reopen any output to convert it again.</p></div>
+        <div class="card"><h3>Keyboard first</h3><p><kbd>Ctrl</kbd>+<kbd>P</kbd> command palette, <code>/</code> slash commands, <kbd>?</kbd> for every key.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Safe with your files</h2>
+      <div class="grid">
+        <div class="card"><h3>Never overwrites</h3><p>An existing <code>photo.webp</code> means you get <code>photo (1).webp</code>, unless you pass <code>--overwrite</code>.</p></div>
+        <div class="card"><h3>Atomic writes</h3><p>Output appears only when it's complete. A crash or Ctrl+C leaves no half-written files.</p></div>
+        <div class="card"><h3>Safe extraction</h3><p>Archive entries can't escape the output folder (zip-slip and tar-slip), and there's no <code>site/site/</code> nesting.</p></div>
+        <div class="card"><h3>Private</h3><p>No network, no telemetry. Photo metadata and video location tags are stripped from output.</p></div>
+      </div>
+    </section>
+
+    <p>Every command, flag and setting is in the <a href="https://github.com/turtle170/Transfigure/blob/main/docs/usage.md">user guide</a>.</p>
+  </div>
+</div>

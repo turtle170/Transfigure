@@ -1,0 +1,42 @@
+title: Feedback
+description: Tell the Transfigure team about a bug, an idea or a format you need. No account needed.
+---
+<div class="page">
+  <div class="wrap">
+    <h1>Feedback</h1>
+    <p class="lede">Found a bug, missing a format, or have an idea? Tell us here. No account needed. If you'd rather discuss it in public, <a href="https://github.com/turtle170/Transfigure/issues/new">open a GitHub issue</a>.</p>
+
+    <form class="feedback" id="feedback" novalidate>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend style="font-weight:600;font-size:14px;margin-bottom:8px">What kind of feedback?</legend>
+        <div class="kinds">
+          <input type="radio" name="kind" id="k-idea" value="idea" checked><label for="k-idea">💡 Idea</label>
+          <input type="radio" name="kind" id="k-bug" value="bug"><label for="k-bug">🐛 Bug</label>
+          <input type="radio" name="kind" id="k-format" value="format"><label for="k-format">📦 Format request</label>
+          <input type="radio" name="kind" id="k-praise" value="praise"><label for="k-praise">💜 Praise</label>
+          <input type="radio" name="kind" id="k-other" value="other"><label for="k-other">Other</label>
+        </div>
+      </fieldset>
+
+      <label>Your message
+        <textarea name="message" required minlength="5" maxlength="5000" placeholder="What happened, or what would you like Transfigure to do?"></textarea>
+      </label>
+
+      <label>Version and system <span class="hint">(optional, e.g. the output of <code>tfg --version</code>)</span>
+        <input name="version" maxlength="200" placeholder="tfg 0.1.0 on macOS 15">
+      </label>
+
+      <label>Email <span class="hint">(optional, only if you'd like a reply)</span>
+        <input name="email" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com">
+      </label>
+
+      <div class="hp" aria-hidden="true">
+        <label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <div><button class="btn primary" type="submit">Send feedback</button></div>
+      <div class="status" id="feedback-status" role="status" aria-live="polite" hidden></div>
+      <p class="fine">We store your message, the optional fields, the time, your country and your browser's name. Your IP address is never stored; a one-way hash of it is kept for an hour to stop spam.</p>
+    </form>
+  </div>
+</div>
