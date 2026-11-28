@@ -451,14 +451,10 @@ fn pack_zip(src: &Path, output: &Path, q: Quality) -> Result<(), BoxError> {
         .compression_level(Some(level.into()))
         .large_file(false);
     let options_for = |path: &Path| -> io::Result<SimpleFileOptions> {
-        #[allow(unused_mut)]
-        let mut opts = base;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            opts = opts.unix_permissions(fs::metadata(path)?.permissions().mode() & 0o777);
-        }
-        Ok(opts)
+        Ok(match file_mode(path)? {
+            Some(mode) => base.unix_permissions(mode),
+            None => base,
+        })
     };
     let scratch_dir = output.parent().unwrap_or(Path::new("."));
 
