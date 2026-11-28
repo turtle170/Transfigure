@@ -44,7 +44,10 @@ def layout(name: str, title: str, description: str, body: str) -> str:
 <meta name="description" content="{description}">
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{description}">
-<meta property="og:image" content="/assets/icon-512.png">
+<meta property="og:image" content="https://transfigure.twgtsw.workers.dev/assets/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0e11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/icon-32.png" sizes="32x32" type="image/png">

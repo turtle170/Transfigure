@@ -1,6 +1,8 @@
 <div align="center">
 
-# ✨ Transfigure
+<img src="docs/assets/icon/icon-128.png" width="96" height="96" alt="Transfigure icon: a square becoming a circle">
+
+# Transfigure
 
 **Point it at a file, say what you want, get it.**
 
@@ -123,7 +125,7 @@ Within each kind, every format converts to every other. Run `tfg formats` for th
 
 <img src="docs/assets/bench.gif" alt="tfg against macOS sips and tar on the same files" width="760">
 
-On an Apple Silicon Mac, against the tools that ship with macOS: 40 photos to JPEG in 0.06 s (`sips`: 0.58 s), and a 216 MB folder to tar.gz in 2.0 s (`tar -czf`: 4.2 s), with a slightly smaller archive. Both archives extract to identical files. Re-record with `vhs docs/tapes/bench.tape`.
+On an Apple Silicon Mac, against the tools that ship with macOS: 40 photos to JPEG in 0.04 s (`sips`: 0.55 s), and a 216 MB folder to tar.gz in 0.52 s (`tar -czf`: 3.9 s), with a slightly smaller archive. Both archives extract to identical files. Re-record with `vhs docs/tapes/bench.tape`.
 
 ## Build from source
 

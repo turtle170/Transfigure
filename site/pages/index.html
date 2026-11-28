@@ -53,20 +53,20 @@ description: Transfigure (tfg) is a fast, local, open-source tool that converts 
 <section>
   <div class="wrap">
     <h2>Fast</h2>
-    <p class="sub">Apple Silicon Mac, same files, against the tools that ship with macOS.</p>
+    <p class="sub">Apple Silicon Mac, same files, against the tools that ship with macOS. Every format uses all your cores.</p>
     <div class="bench">
       <div class="row">
         <div class="task">40 photos → JPEG</div>
-        <div class="times"><span class="ours">0.06s</span><span class="theirs">sips 0.58s</span><span class="speed">10× faster</span></div>
+        <div class="times"><span class="ours">0.04s</span><span class="theirs">sips 0.55s</span><span class="speed">14× faster</span></div>
       </div>
       <div class="row">
         <div class="task">216 MB folder → <span class="ext">.tar.gz</span></div>
-        <div class="times"><span class="ours">2.0s</span><span class="theirs">tar 4.2s</span><span class="speed">2× faster</span></div>
+        <div class="times"><span class="ours">0.52s</span><span class="theirs">tar 3.9s</span><span class="speed">7× faster</span></div>
       </div>
     </div>
     <figure>
       <div class="terminal">
-        <img src="/assets/bench.gif" width="1280" height="720" loading="lazy" alt="Benchmark recording: tfg converts 40 photos to JPEG in about 0.06 seconds versus 0.58 seconds for sips, and compresses a 216 MB folder to tar.gz in about 2.0 seconds versus 4.2 seconds for tar.">
+        <img src="/assets/bench.gif" width="1280" height="720" loading="lazy" alt="Benchmark recording: tfg converts 40 photos to JPEG in about 0.04 seconds versus 0.55 seconds for sips, and compresses a 216 MB folder to tar.gz in about 0.5 seconds versus 3.9 seconds for tar.">
       </div>
       <figcaption>Both archives extract to identical files. Re-run it yourself with <code>vhs docs/tapes/bench.tape</code>.</figcaption>
     </figure>
