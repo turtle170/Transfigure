@@ -5,6 +5,8 @@
 //! missing, [`crate::engine_for`] with [`tools::Available::all`] builds an engine as if every
 //! tool were installed.
 
+#[cfg(all(target_os = "macos", feature = "images"))]
+pub mod macos;
 pub mod tools;
 
 use std::path::{Path, PathBuf};
@@ -15,7 +17,7 @@ use tfg_core::{BoxError, Converter, EdgeSpec, Format, Options, Quality};
 use tools::Found;
 
 /// Run a tool, turning a failure into an error that carries the end of its stderr.
-fn run(program: &Path, args: &[std::ffi::OsString]) -> Result<(), BoxError> {
+pub(crate) fn run(program: &Path, args: &[std::ffi::OsString]) -> Result<(), BoxError> {
     let out = Command::new(program)
         .args(args)
         .stdin(Stdio::null())

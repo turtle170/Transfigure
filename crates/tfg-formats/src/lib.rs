@@ -58,11 +58,12 @@ pub fn builtin_engine() -> Engine {
 pub fn engine_for(tools: &external::tools::Available) -> Engine {
     #[cfg(feature = "archives")]
     archive::set_sevenzip(tools.get("7zip").map(|f| f.path.clone()));
-    engine_with(tools)
+    engine_with(tools, true)
 }
 
+/// `system`: include the tools the OS ships (macOS's sips, avconvert, afconvert).
 #[cfg(feature = "external")]
-fn engine_with(tools: &external::tools::Available) -> Engine {
+fn engine_with(tools: &external::tools::Available, system: bool) -> Engine {
     use external::*;
     let mut c = builtin();
     if let Some(f) = tools.get("ffmpeg") {
@@ -77,6 +78,13 @@ fn engine_with(tools: &external::tools::Available) -> Engine {
     if let Some(f) = tools.get("imagemagick") {
         c.push(Box::new(ImageMagick(f.clone())));
     }
+    // A Mac converts HEIC, video and audio with its own tools when nothing else can.
+    #[cfg(all(target_os = "macos", feature = "images"))]
+    if system && macos::available() {
+        c.push(Box::new(macos::MacOs));
+    }
+    #[cfg(not(all(target_os = "macos", feature = "images")))]
+    let _ = system;
     Engine::new(c)
 }
 
@@ -85,7 +93,8 @@ fn engine_with(tools: &external::tools::Available) -> Engine {
 pub fn full_engine() -> &'static Engine {
     static FULL: std::sync::OnceLock<Engine> = std::sync::OnceLock::new();
     // Only for "what would need a tool" questions: it must not switch speed-ups on.
-    FULL.get_or_init(|| engine_with(&external::tools::Available::all()))
+    // Nor include the OS's own tools: the question is what installing something would add.
+    FULL.get_or_init(|| engine_with(&external::tools::Available::all(), false))
 }
 
 /// When `engine` can't convert `from` → `to` but would with more tools installed, the

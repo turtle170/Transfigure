@@ -66,6 +66,12 @@ pub fn doctor(ctx: &Context) -> anyhow::Result<ExitCode> {
         "  {} images, data files, archives and compression (no setup needed)",
         ui.green("✓")
     );
+    if cfg!(target_os = "macos") {
+        println!(
+            "  {} with macOS's own tools: HEIC photos, MOV ⇄ MP4, and audio (WAV, FLAC, AAC/M4A)",
+            ui.green("✓")
+        );
+    }
     println!();
     println!("{}", ui.bold("External tools"));
     let width = TOOLS.iter().map(|t| t.name.len()).max().unwrap_or(0);

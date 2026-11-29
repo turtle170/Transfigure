@@ -103,6 +103,8 @@ Images, data files, archives and compression are built in. Video, audio, documen
 | [ImageMagick](https://imagemagick.org) | HEIC · SVG · AVIF input |
 | [7-Zip](https://www.7-zip.org) | Optional: faster, smaller `.7z` (tfg writes .7z without it) |
 
+On a Mac, iPhone photos (HEIC), MOV ⇄ MP4 and audio (WAV, FLAC, AAC/M4A, including the sound from a video) work out of the box: tfg uses the tools macOS ships (`sips`, `avconvert`, `afconvert`) when FFmpeg or ImageMagick isn't there. Photo location data is still removed, and photos come out the right way up.
+
 Install them yourself whenever you like:
 
 ```bash

@@ -84,11 +84,22 @@ impl Converter for Images {
         output: &Path,
         opts: &Options,
     ) -> Result<(), BoxError> {
-        let mut reader = ImageReader::open(input)?.with_guessed_format()?;
-        reader.no_limits();
-        let img = reader.decode()?;
+        let img = load(input)?;
         encode(&img, to.id, output, opts.quality)
     }
+}
+
+/// Decode an image upright. Metadata isn't carried into outputs (that's how location
+/// data is dropped), so a photo's EXIF rotation is applied to the pixels here instead.
+pub fn load(input: &Path) -> Result<DynamicImage, BoxError> {
+    use image::ImageDecoder;
+    let mut reader = ImageReader::open(input)?.with_guessed_format()?;
+    reader.no_limits();
+    let mut decoder = reader.into_decoder()?;
+    let orientation = decoder.orientation()?;
+    let mut img = DynamicImage::from_decoder(decoder)?;
+    img.apply_orientation(orientation);
+    Ok(img)
 }
 
 /// Encode `img` as `to` at `path`.
@@ -234,5 +245,40 @@ mod tests {
                 .any(|e| e.from == "png" && e.to == "jpeg" && e.lossy)
         );
         assert!(edges.iter().all(|e| e.from != e.to));
+    }
+}
+
+#[cfg(test)]
+mod orientation_tests {
+    use super::*;
+
+    /// EXIF holding only "orientation 6" (rotate 90° clockwise), big-endian.
+    fn exif_rotate_90() -> Vec<u8> {
+        let mut v = b"MM\0\x2a\0\0\0\x08".to_vec();
+        v.extend_from_slice(&[0, 1]); // one entry
+        v.extend_from_slice(&[0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0]); // Orientation = 6
+        v.extend_from_slice(&[0, 0, 0, 0]);
+        v
+    }
+
+    #[test]
+    fn phone_photos_come_out_upright() {
+        use image::codecs::jpeg::JpegEncoder;
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("phone.jpg");
+        let img = RgbaImage::from_pixel(40, 20, Rgba([200, 100, 50, 255]));
+        let rgb = DynamicImage::ImageRgba8(img).to_rgb8();
+        let mut out = std::fs::File::create(&p).unwrap();
+        let mut enc = JpegEncoder::new_with_quality(&mut out, 90);
+        enc.set_exif_metadata(exif_rotate_90()).unwrap();
+        enc.write_image(rgb.as_raw(), 40, 20, image::ExtendedColorType::Rgb8)
+            .unwrap();
+        drop(out);
+        let loaded = load(&p).unwrap();
+        assert_eq!(
+            (loaded.width(), loaded.height()),
+            (20, 40),
+            "rotation applied"
+        );
     }
 }

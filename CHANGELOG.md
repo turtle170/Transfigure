@@ -13,10 +13,12 @@ All notable changes to Transfigure. The format follows [Keep a Changelog](https:
 
 ### Added
 
+- On macOS, HEIC photos, MOV ⇄ MP4 and audio convert with the system's own tools: no FFmpeg or ImageMagick needed.
 - `tfg install` lists the free tools tfg can use; `tfg install <name>` installs one, `tfg install all` everything missing.
 
 ### Fixed
 
+- Phone photos with a rotation tag come out upright (the tag used to be dropped along with the location data).
 - Ogg and Opus output with ffmpeg builds that lack libvorbis or libopus (recent Homebrew): tfg falls back to ffmpeg's own encoders.
 
 ## 0.1.0
