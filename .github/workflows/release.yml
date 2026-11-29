@@ -7,8 +7,9 @@ name: Release
 # Running it by hand (workflow_dispatch) does everything except publish, so the pipeline can
 # be checked without making a release.
 #
-# Updating turtle170/homebrew-tap and turtle170/scoop-bucket happens only when the
-# PACKAGING_TOKEN secret is set (a token with write access to those two repos).
+# turtle170/homebrew-tap and turtle170/scoop-bucket pick up the new formula and manifest
+# themselves (their own update.yml copies them from the latest release every 3 hours),
+# so no access token is needed here.
 
 on:
   push:
@@ -162,18 +163,3 @@ jobs:
           pre=""; [[ "$tag" == *-* ]] && pre="--prerelease"
           notes="$(awk -v v="## ${tag#v}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md | tail -n +2)"
           gh release create "$tag" dist/* --title "Transfigure $tag" --notes "${notes:-See CHANGELOG.md}" $pre
-      - name: update the Homebrew tap and Scoop bucket
-        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-')
-        env:
-          TOKEN: ${{ secrets.PACKAGING_TOKEN }}
-        run: |
-          if [[ -z "$TOKEN" ]]; then echo "PACKAGING_TOKEN not set; skipping tap and bucket"; exit 0; fi
-          v="${{ steps.v.outputs.version }}"
-          git config --global user.name "transfigure-release"
-          git config --global user.email "transfigure-release@users.noreply.github.com"
-          git clone "https://x-access-token:$TOKEN@github.com/turtle170/homebrew-tap.git" tap
-          mkdir -p tap/Formula && cp dist/transfigure.rb tap/Formula/
-          (cd tap && git add -A && git commit -m "transfigure $v" && git push)
-          git clone "https://x-access-token:$TOKEN@github.com/turtle170/scoop-bucket.git" bucket
-          mkdir -p bucket/bucket && cp dist/transfigure.json bucket/bucket/
-          (cd bucket && git add -A && git commit -m "transfigure $v" && git push)
