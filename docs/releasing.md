@@ -41,7 +41,7 @@ Run the workflow by hand (Actions → Release → Run workflow, or `gh workflow 
 
 ## Homebrew tap and Scoop bucket
 
-After publishing, the workflow commits the new formula to `turtle170/homebrew-tap` (`Formula/transfigure.rb`) and the manifest to `turtle170/scoop-bucket` (`bucket/transfigure.json`). It does this only when the repository secret `PACKAGING_TOKEN` is set. That should be a fine-grained token with *Contents: read and write* on those two repositories.
+The release includes `transfigure.rb` and `transfigure.json`. `turtle170/homebrew-tap` and `turtle170/scoop-bucket` each have an `update.yml` workflow that copies them from the latest release into `Formula/transfigure.rb` and `bucket/transfigure.json` every 3 hours, using the repository's own token. No secret is needed. To update right away, run it by hand: `gh workflow run update.yml -R turtle170/homebrew-tap` (and the same for `scoop-bucket`).
 
 Both repositories must be public for `brew install turtle170/tap/transfigure` and `scoop bucket add` to work. The install scripts and the formula download from this repository's releases, so it must be public too.
 
