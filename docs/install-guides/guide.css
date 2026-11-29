@@ -1,0 +1,65 @@
+/* Shared look for the animated install guides (rendered to GIFs by render.mjs). */
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 960px; height: 600px; overflow: hidden; background: #000; }
+body { font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: #1d1d1f; -webkit-font-smoothing: antialiased; }
+#stage { position: relative; width: 960px; height: 600px; overflow: hidden; }
+.abs { position: absolute; }
+.fade { opacity: 0; visibility: hidden; }
+
+/* Wallpapers: abstract, not any OS's real one. */
+.wall-mac { position: absolute; inset: 0; background:
+  radial-gradient(900px 500px at 15% 110%, #F97316 0%, transparent 60%),
+  radial-gradient(700px 500px at 95% -10%, #7C2D12 0%, transparent 60%),
+  linear-gradient(160deg, #1c1917, #0c0a09); }
+.wall-win { position: absolute; inset: 0; background:
+  radial-gradient(500px 380px at 50% 62%, #60A5FA 0%, transparent 70%),
+  radial-gradient(700px 500px at 50% 75%, #1D4ED8 0%, transparent 70%),
+  linear-gradient(180deg, #0b1d3a, #0a2a66); }
+
+/* macOS-style window */
+.mwin { position: absolute; background: #ececec; border-radius: 12px; box-shadow: 0 0 0 .5px rgba(0,0,0,.4), 0 24px 60px rgba(0,0,0,.45); overflow: hidden; }
+.mwin.dark { background: #1e1e1e; color: #e5e5e5; }
+.mbar { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-weight: 600; font-size: 13px; color: #4a4a4a; border-bottom: 1px solid rgba(0,0,0,.08); }
+.mwin.dark .mbar { color: #ccc; border-color: rgba(255,255,255,.06); }
+.lights { display: flex; gap: 8px; margin-right: 10px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; display: block; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.mtitle { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
+
+/* Finder-ish */
+.finder { display: grid; grid-template-columns: 150px 1fr; height: calc(100% - 38px); }
+.side { background: #e3e3e3; padding: 10px 8px; font-size: 12px; color: #333; }
+.side b { display: block; font-size: 11px; color: #8a8a8a; font-weight: 600; margin: 4px 6px 6px; }
+.side div { padding: 3px 8px; border-radius: 5px; }
+.side .sel { background: rgba(0,0,0,.09); }
+.files { background: #fff; padding: 18px; display: flex; flex-wrap: wrap; gap: 18px 22px; align-content: flex-start; }
+.fi { width: 92px; text-align: center; font-size: 12px; }
+.fi .ic { width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 12px; display: grid; place-items: center; }
+.fi .lb { padding: 1px 4px; border-radius: 4px; display: inline-block; }
+.fi.sel .ic { background: rgba(0,0,0,.08); }
+.fi.sel .lb { background: #2f6fe4; color: #fff; }
+.doc { width: 46px; height: 58px; background: #fff; border: 1px solid #cfcfcf; border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.1); display: grid; place-items: center; font: 600 9px system-ui; color: #888; }
+.disk { width: 50px; height: 50px; border-radius: 10px; background: linear-gradient(#f4f4f4, #cfcfcf); border: 1px solid #b5b5b5; display: grid; place-items: center; }
+.disk::after { content: ""; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(#999 20%, #ddd 22%, #bbb 60%); }
+.folder { width: 64px; height: 50px; position: relative; }
+.folder::before { content: ""; position: absolute; left: 2px; top: 0; width: 26px; height: 10px; background: #5aa9f0; border-radius: 4px 4px 0 0; }
+.folder::after { content: ""; position: absolute; inset: 6px 0 0; background: linear-gradient(#78bcf6, #4a98e6); border-radius: 5px; }
+.folder.hl::after { box-shadow: 0 0 0 3px #2f6fe4; }
+.appic { width: 64px; height: 64px; }
+.gapp { width: 56px; height: 56px; border-radius: 13px; }
+
+/* macOS alert */
+.alert { position: absolute; width: 270px; background: rgba(236,236,236,.98); border-radius: 14px; box-shadow: 0 0 0 .5px rgba(0,0,0,.3), 0 20px 50px rgba(0,0,0,.45); padding: 18px 16px 14px; text-align: center; font-size: 12px; color: #222; }
+.alert img { width: 56px; height: 56px; }
+.alert h3 { font-size: 13px; margin: 8px 0 6px; }
+.alert p { margin: 0 0 12px; color: #333; }
+.abtn { display: block; width: 100%; padding: 5px 0; border-radius: 6px; background: #fff; border: 0; box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 1px 1px rgba(0,0,0,.08); font: inherit; margin-top: 7px; }
+.abtn.blue { background: #2f7cf6; color: #fff; box-shadow: none; }
+
+/* Captions: the site's style */
+.caption { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(13,14,17,.92); color: #F3F4F6; border: 1px solid #22242A; border-radius: 8px; padding: 10px 16px; font: 15px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; display: flex; gap: 10px; align-items: center; white-space: nowrap; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.caption .n { background: #F97316; color: #1a0d03; font: 700 13px ui-monospace, Menlo, monospace; border-radius: 5px; padding: 1px 7px; }
+
+/* The big cursor */
+#cursor { position: absolute; left: 0; top: 0; width: 34px; height: 50px; z-index: 50; transform-origin: 0 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.ripple { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #F97316; z-index: 49; opacity: 0; }

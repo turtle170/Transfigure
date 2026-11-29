@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="guide.css">
+<style>
+body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif; }
+.wwin { position: absolute; background: #fff; border: 1px solid rgba(0,0,0,.25); border-radius: 8px; box-shadow: 0 24px 60px rgba(0,0,0,.45); overflow: hidden; }
+.wbar { height: 32px; display: flex; align-items: center; font-size: 12px; padding-left: 12px; }
+.wbar .ctl { margin-left: auto; display: flex; }
+.wbar .ctl span { width: 46px; text-align: center; line-height: 32px; font-size: 13px; }
+/* a generic browser */
+.tabs { background: #1f2023; height: 38px; display: flex; align-items: flex-end; padding-left: 8px; color: #ddd; font-size: 12px; }
+.tab { background: #35363a; border-radius: 8px 8px 0 0; padding: 9px 14px; width: 220px; display: flex; gap: 8px; align-items: center; }
+.tab img { width: 14px; height: 14px; }
+.tabs .ctl { margin-left: auto; display: flex; align-self: stretch; } .tabs .ctl span { width: 46px; display: grid; place-items: center; }
+.tool { background: #35363a; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 10px; color: #bbb; }
+.url { flex: 1; background: #202124; border-radius: 20px; padding: 6px 14px; font-size: 13px; color: #e8eaed; }
+.dl-ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #8ab4f8; font-size: 16px; }
+.page { background: #0D0E11; height: calc(100% - 78px); color: #F3F4F6; padding: 60px 70px; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; }
+.page h1 { font-size: 30px; margin: 0 0 10px; } .page p { color: #9CA3AF; font-size: 15px; margin: 0 0 22px; }
+.page .b { display: inline-block; background: #F97316; color: #1a0d03; font-weight: 600; padding: 10px 18px; border-radius: 6px; }
+.bubble { position: absolute; width: 340px; background: #292a2d; color: #e8eaed; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 12px; font-size: 13px; }
+.bubble .h { font-weight: 600; margin-bottom: 8px; }
+.drow { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 6px; }
+.drow.hov { background: #3c4043; }
+.exe { width: 32px; height: 32px; border-radius: 6px; background: #0D0E11; display: grid; place-items: center; }
+.exe img { width: 28px; }
+.sub { color: #9aa0a6; font-size: 12px; }
+/* SmartScreen-style dialog */
+.ss { position: absolute; width: 540px; height: 340px; background: #0b5cad; color: #fff; padding: 26px 30px; box-shadow: 0 24px 60px rgba(0,0,0,.5); border: 1px solid #2b7bd0; }
+.ss h1 { font-weight: 300; font-size: 30px; margin: 0 0 16px; }
+.ss p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+.ss a { color: #fff; text-decoration: underline; font-size: 14px; }
+.ss .kv { font-size: 14px; margin: 14px 0 0; } .ss .kv div { margin-bottom: 4px; } .ss .kv span { display: inline-block; width: 90px; }
+.ss .btns { position: absolute; right: 30px; bottom: 26px; display: flex; gap: 10px; }
+.ss .btns span { border: 2px solid #fff; padding: 6px 18px; font-size: 14px; min-width: 120px; text-align: center; }
+.ss .x { position: absolute; right: 12px; top: 6px; font-size: 18px; }
+/* installer */
+.inst { width: 500px; height: 380px; }
+.inst .top { background: #fff; padding: 16px 20px; border-bottom: 1px solid #ddd; display: flex; gap: 14px; align-items: center; }
+.inst .top img { width: 44px; }
+.inst .body { background: #f3f3f3; height: 186px; padding: 22px 24px; font-size: 13px; }
+.inst .bar { height: 16px; border: 1px solid #bbb; background: #e6e6e6; margin: 14px 0; } .inst .bar div { height: 100%; width: 0; background: #06b025; }
+.inst .foot { background: #f3f3f3; border-top: 1px solid #ddd; height: 82px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 20px; }
+.wbtn { border: 1px solid #bbb; background: #fdfdfd; border-radius: 4px; padding: 5px 20px; font-size: 13px; min-width: 88px; text-align: center; }
+.wbtn.pri { background: #005fb8; color: #fff; border-color: #005fb8; }
+.taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: rgba(28,32,44,.85); display: flex; justify-content: center; align-items: center; gap: 10px; }
+.taskbar i { width: 26px; height: 26px; border-radius: 6px; background: rgba(255,255,255,.18); display: block; }
+</style></head><body>
+<div id="stage">
+  <div class="wall-win"></div>
+  <div class="taskbar"><i></i><i></i><i></i><i style="background:#3b82f6"></i><i></i></div>
+
+  <div class="wwin" style="left:60px;top:28px;width:840px;height:500px;border-color:#111">
+    <div class="tabs"><div class="tab"><img src="img/icon.png">Download · Transfigure</div><div class="ctl"><span>—</span><span>▢</span><span>✕</span></div></div>
+    <div class="tool"><span>←</span><span>→</span><span>⟳</span><div class="url">transfigure.twgtsw.workers.dev/download</div><div class="dl-ic" id="dlic">⤓</div></div>
+    <div class="page"><h1>Transfigure for Windows</h1><p>Your download has started. Open it from the downloads button at the top.</p><span class="b">Download for Windows</span></div>
+  </div>
+
+  <div class="bubble fade" id="bubble" style="left:540px;top:110px">
+    <div class="h">Recent download history</div>
+    <div class="drow" id="drow"><div class="exe"><img src="img/icon.png"></div><div><div>Transfigure-setup.exe</div><div class="sub">6.1 MB • Done</div></div></div>
+  </div>
+
+  <div class="ss fade" id="ss" style="left:210px;top:110px">
+    <div class="x">✕</div>
+    <h1>Windows protected your PC</h1>
+    <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
+    <a id="more">More info</a>
+    <div class="kv fade" id="kv"><div><span>App:</span>Transfigure-setup.exe</div><div><span>Publisher:</span>Unknown publisher</div></div>
+    <div class="btns"><span class="fade" id="run">Run anyway</span><span>Don't run</span></div>
+  </div>
+
+  <div class="wwin inst fade" id="inst" style="left:230px;top:70px">
+    <div class="wbar" style="background:#fff;border-bottom:1px solid #eee">Transfigure Setup<div class="ctl"><span>—</span><span>✕</span></div></div>
+    <div class="top"><img src="img/icon.png"><div><b id="ih">Installing</b><div class="sub" id="is" style="color:#555">Please wait while Transfigure is being installed.</div></div></div>
+    <div class="body"><div id="itext">Extracting: Transfigure.exe</div><div class="bar"><div id="ibar"></div></div><label id="irun" class="fade"><input type="checkbox" checked> Run Transfigure</label></div>
+    <div class="foot"><span class="wbtn">&lt; Back</span><span class="wbtn pri" id="finish">Next &gt;</span><span class="wbtn">Cancel</span></div>
+  </div>
+
+  <div class="wwin fade" id="appwin" style="left:150px;top:24px;width:660px;height:492px;background:#0D0E11;border-color:#2a2a2a">
+    <div class="wbar" style="background:#1b1c20;color:#ddd;gap:8px"><img src="img/icon.png" style="width:16px">Transfigure<div class="ctl"><span>—</span><span>▢</span><span>✕</span></div></div>
+    <img src="img/app-win.png" style="width:660px;height:460px;display:block;object-fit:cover;object-position:top left">
+  </div>
+
+  <div class="caption" id="caption"></div>
+  <div id="cursor"></div>
+</div>
+<script>window.WINDOWS = true;</script>
+<script src="guide.js"></script>
+<script>
+const DURATION = 13;
+let P;
+function scene(t) {
+  if (!P) {
+    for (const s of ["#kv", "#run", "#irun"]) $(s).style.visibility = "visible";
+    P = { dlic: center("#dlic"), drow: center("#drow"), more: center("#more"), run: center("#run"), finish: center("#finish") };
+  }
+  show("#bubble", t, 0.4, 2.1, 0.2);
+  $("#drow").classList.toggle("hov", t > 1.5);
+  pop("#ss", t, 2.3, 6.2);
+  show("#kv", t, 4.3, Infinity, 0.15);
+  show("#run", t, 4.3, Infinity, 0.15);
+  pop("#inst", t, 6.5, 9.6);
+  const p = track(t, [[6.8, 0], [8.2, 100]]);
+  $("#ibar").style.width = p + "%";
+  const done = t >= 8.3;
+  $("#ih").textContent = done ? "Completed" : "Installing";
+  $("#is").textContent = done ? "Transfigure has been installed on your computer." : "Please wait while Transfigure is being installed.";
+  $("#itext").textContent = done ? "Click Finish to close Setup." : "Extracting: Transfigure.exe";
+  $("#finish").textContent = done ? "Finish" : "Next >";
+  show("#irun", t, 8.3, Infinity, 0.15);
+  pop("#appwin", t, 9.9);
+  cursor(t, [[0, [520, 470]], [0.4, P.dlic], [1.3, P.drow], [2.5, P.drow], [3.6, P.more], [4.3, P.more], [5.4, P.run], [6.3, P.run], [8.6, P.finish], [9.6, P.finish], [11.5, [860, 520]]], [0.35, 1.6, 3.9, 5.7, 9.1]);
+  captions(t, [[0, "1", "Open <b>Transfigure-setup.exe</b> from your downloads"], [2.3, "", "Windows shows this for new apps it hasn't seen much yet. Transfigure is safe and open source."], [3.5, "2", "Click <b>More info</b>"], [4.9, "3", "then <b>Run anyway</b>"], [6.5, "4", "It installs in a few seconds. Click <b>Finish</b>."], [9.9, "✓", "Done. Find Transfigure in your Start menu."]]);
+}
+</script></body></html>

@@ -4,10 +4,16 @@
 //   GET  /api/latest     latest release version (cached for an hour)
 //   GET  /install.sh     redirect to the latest install script
 //   GET  /install.ps1    redirect to the latest PowerShell install script
+//   GET  /get/mac        the app: latest .dmg (also /get/windows, /get/linux)
 
 const REPO = "turtle170/Transfigure";
 const KINDS = new Set(["idea", "bug", "format", "praise", "other"]);
 const LIMIT_PER_HOUR = 5;
+const APP_FILES = {
+  "/get/mac": "Transfigure-mac.dmg",
+  "/get/windows": "Transfigure-windows-setup.exe",
+  "/get/linux": "Transfigure-linux.AppImage",
+};
 
 export default {
   async fetch(request, env, ctx) {
@@ -18,6 +24,10 @@ export default {
         const file = url.pathname.endsWith(".sh") ? "transfigure-installer.sh" : "transfigure-installer.ps1";
         return Response.redirect(`https://github.com/${REPO}/releases/latest/download/${file}`, 302);
       }
+      case "/get/mac":
+      case "/get/windows":
+      case "/get/linux":
+        return Response.redirect(`https://github.com/${REPO}/releases/latest/download/${APP_FILES[url.pathname]}`, 302);
       case "/api/latest":
         return latest(request, ctx);
       case "/api/feedback":

@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="guide.css"></head><body>
+<div id="stage">
+  <div class="wall-mac"></div>
+  <div class="mwin" style="left:110px;top:50px;width:640px;height:380px">
+    <div class="mbar"><div class="lights"><i></i><i></i><i></i></div><span>Applications</span></div>
+    <div class="finder">
+      <div class="side"><b>Favorites</b><div>AirDrop</div><div>Recents</div><div class="sel">Applications</div><div>Desktop</div><div>Documents</div><div>Downloads</div></div>
+      <div class="files">
+        <div class="fi"><div class="ic"><div class="gapp" style="background:linear-gradient(#a3e635,#4d7c0f)"></div></div><span class="lb">Calculator</span></div>
+        <div class="fi"><div class="ic"><div class="gapp" style="background:linear-gradient(#fde68a,#d97706)"></div></div><span class="lb">Notes</span></div>
+        <div class="fi"><div class="ic"><div class="gapp" style="background:linear-gradient(#93c5fd,#1d4ed8)"></div></div><span class="lb">Preview</span></div>
+        <div class="fi"><div class="ic"><div class="gapp" style="background:linear-gradient(#f9a8d4,#be185d)"></div></div><span class="lb">Photos</span></div>
+        <div class="fi" id="app"><div class="ic"><img class="appic" src="img/icon.png"></div><span class="lb">Transfigure</span></div>
+        <div class="fi"><div class="ic"><div class="gapp" style="background:linear-gradient(#c4b5fd,#6d28d9)"></div></div><span class="lb">Music</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="alert fade" id="alert" data-base="translate(0,0)" style="left:345px;top:120px">
+    <img src="img/icon.png">
+    <h3>“Transfigure” Not Opened</h3>
+    <p>Apple could not verify “Transfigure” is free of malware that may harm your Mac or compromise your privacy.</p>
+    <button class="abtn blue" id="done">Done</button>
+    <button class="abtn">Move to Trash</button>
+  </div>
+  <div class="caption" id="caption"></div>
+  <div id="cursor"></div>
+</div>
+<script src="guide.js"></script>
+<script>
+const DURATION = 7.5;
+let P;
+function scene(t) {
+  P = P || { app: center("#app .ic"), done: center("#done") };
+  $("#app").classList.toggle("sel", t >= 1.1);
+  pop("#alert", t, 1.8, 5.2);
+  cursor(t, [[0, [800, 470]], [1.0, P.app], [2.6, P.app], [4.6, P.done], [5.6, P.done], [6.8, [760, 450]]], [1.1, 1.28, 4.9]);
+  captions(t, [[0, "3", "Open <b>Transfigure</b> from Applications"], [1.9, "", "macOS stops apps it hasn't checked yet. That's expected: Transfigure is open source and safe."], [4.4, "4", "Click <b>Done</b>. Next, you'll allow it in System Settings."]]);
+}
+</script></body></html>
