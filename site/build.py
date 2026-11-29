@@ -49,9 +49,10 @@ def layout(name: str, title: str, description: str, body: str) -> str:
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0e11">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/assets/icon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="/assets/icon-32.png?v=3" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/icon-180.png?v=3">
 <link rel="stylesheet" href="/style.css">
 <script src="/site.js" defer></script>
 </head>
@@ -94,9 +95,13 @@ def main() -> None:
     for gif in ("demo.gif", "bench.gif"):
         if (docs / gif).exists():
             shutil.copy2(docs / gif, assets / gif)
-    for size in (32, 180, 192, 512):
+    for size in (180, 192, 512):
         shutil.copy2(docs / "icon" / f"icon-{size}.png", assets / f"icon-{size}.png")
-    shutil.copy2(docs / "icon" / "icon.svg", PUBLIC / "favicon.svg")
+    # The tab icon is its own drawing: the app icon's shapes are too small at 16 px.
+    shutil.copy2(docs / "icon" / "favicon.svg", PUBLIC / "favicon.svg")
+    shutil.copy2(docs / "icon" / "favicon.ico", PUBLIC / "favicon.ico")
+    shutil.copy2(docs / "icon" / "favicon-32.png", assets / "icon-32.png")
+    shutil.copy2(docs / "social.png", assets / "social.png")
 
 if __name__ == "__main__":
     main()

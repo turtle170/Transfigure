@@ -273,6 +273,202 @@ pub fn offer_speedup(ctx: &mut Context, tool: &'static Tool, what: &str) -> Opti
     }
 }
 
+/// Find a tool by what people are likely to type: its id, name or program name
+/// ("ffmpeg", "LibreOffice", "soffice", "magick", "7z", "7-zip" …).
+pub fn find_tool(name: &str) -> Option<&'static Tool> {
+    let norm = |s: &str| {
+        s.to_ascii_lowercase()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .collect::<String>()
+    };
+    let want = norm(name);
+    let alias = match want.as_str() {
+        "office" => "libreoffice",
+        "sevenzip" | "p7zip" => "7zip",
+        other => other,
+    };
+    TOOLS.iter().copied().find(|t| {
+        norm(t.id) == alias
+            || norm(t.name) == alias
+            || t.bins
+                .iter()
+                .any(|b| norm(b.trim_end_matches(".exe")) == alias)
+    })
+}
+
+/// `tfg install [TOOL…|all]`: list the tools, or install the ones named.
+pub fn install(ui: Ui, names: &[String], dry_run: bool) -> anyhow::Result<ExitCode> {
+    if names.is_empty() {
+        return list_installs(ui);
+    }
+    let mut chosen: Vec<&'static Tool> = Vec::new();
+    for name in names {
+        if name.eq_ignore_ascii_case("all") {
+            for t in TOOLS {
+                if !chosen.iter().any(|c| c.id == t.id) {
+                    chosen.push(t);
+                }
+            }
+            continue;
+        }
+        let Some(t) = find_tool(name) else {
+            let ids: Vec<_> = TOOLS.iter().map(|t| t.id).collect();
+            anyhow::bail!(
+                "tfg doesn't know a tool called `{name}`; try one of: {}, or `all`",
+                ids.join(", ")
+            );
+        };
+        if !chosen.iter().any(|c| c.id == t.id) {
+            chosen.push(t);
+        }
+    }
+    let all = names.iter().any(|n| n.eq_ignore_ascii_case("all"));
+    let mut failed = Vec::new();
+    let mut results = Vec::new();
+    for tool in chosen {
+        if tool.find().is_some() {
+            // `all` quietly skips what's there; naming it gets an answer.
+            if !all {
+                ui.done(&format!("{} is already installed", tool.name));
+            }
+            results.push(json!({"id": tool.id, "status": "installed already"}));
+            continue;
+        }
+        let Some(cmd) = tool.install_command() else {
+            ui.warn(&format!(
+                "no package manager found for {}; download it from {}",
+                tool.name, tool.homepage
+            ));
+            failed.push(tool.name);
+            results.push(
+                json!({"id": tool.id, "status": "no package manager", "homepage": tool.homepage}),
+            );
+            continue;
+        };
+        if dry_run {
+            if !ui.json {
+                println!("would run: {cmd}");
+            }
+            results.push(
+                json!({"id": tool.id, "status": "would install", "command": cmd.to_string()}),
+            );
+            continue;
+        }
+        if !ui.json {
+            eprintln!(
+                "{} installing {} ({})",
+                ui.accent("→"),
+                ui.bold(tool.name),
+                ui.dim(tool.unlocks)
+            );
+            if cmd.needs_sudo() {
+                eprintln!("  This uses sudo, so it may ask for your password.");
+            }
+            eprintln!("  {} {cmd}", ui.dim("running"));
+        }
+        let ran = cmd.run();
+        let status = match ran {
+            Ok(true) if tool.find().is_some() => {
+                ui.done(&format!("{} installed", tool.name));
+                "installed"
+            }
+            Ok(true) => {
+                ui.warn(&format!(
+                    "{} was installed, but tfg can't see it yet: open a new terminal window",
+                    tool.name
+                ));
+                "installed, needs a new terminal"
+            }
+            Ok(false) => {
+                ui.failed(&format!("`{cmd}` failed"));
+                failed.push(tool.name);
+                "failed"
+            }
+            Err(e) => {
+                ui.failed(&format!("couldn't run `{cmd}`: {e}"));
+                failed.push(tool.name);
+                "failed"
+            }
+        };
+        results.push(json!({"id": tool.id, "status": status, "command": cmd.to_string()}));
+    }
+    if ui.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "tools": results }))?
+        );
+    } else if all && results.iter().all(|r| r["status"] == "installed already") {
+        ui.done("everything tfg can use is already installed");
+    }
+    if failed.is_empty() {
+        Ok(ExitCode::SUCCESS)
+    } else {
+        Ok(ExitCode::FAILURE)
+    }
+}
+
+/// `tfg install` on its own: what can be installed, and how.
+fn list_installs(ui: Ui) -> anyhow::Result<ExitCode> {
+    let rows: Vec<_> = TOOLS
+        .iter()
+        .map(|t| (t, t.find().is_some(), t.install_command()))
+        .collect();
+    if ui.json {
+        let tools: Vec<_> = rows
+            .iter()
+            .map(|(t, found, cmd)| {
+                json!({
+                    "id": t.id, "name": t.name, "installed": found, "unlocks": t.unlocks,
+                    "speedup": t.is_speedup(),
+                    "install": cmd.as_ref().map(|c| c.to_string()), "homepage": t.homepage,
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "tools": tools }))?
+        );
+        return Ok(ExitCode::SUCCESS);
+    }
+    println!("{}", ui.bold("Free tools tfg can use"));
+    println!();
+    let width = TOOLS.iter().map(|t| t.id.len()).max().unwrap_or(0);
+    let name_width = TOOLS.iter().map(|t| t.name.len()).max().unwrap_or(0);
+    for (t, found, cmd) in &rows {
+        let state = if *found {
+            ui.green("✓ installed")
+        } else if t.is_speedup() {
+            ui.dim("optional")
+        } else {
+            ui.yellow("not installed")
+        };
+        // Pad before styling: colour codes would throw the columns off.
+        println!(
+            "  {}  {:<name_width$}  {}",
+            ui.bold(&format!("{:<width$}", t.id)),
+            t.name,
+            state
+        );
+        println!("  {:<width$}  {}", "", ui.dim(t.unlocks));
+        if !found && cmd.is_none() {
+            println!("  {:<width$}  download: {}", "", t.homepage);
+        }
+    }
+    println!();
+    let missing = rows.iter().filter(|(_, f, _)| !f).count();
+    if missing == 0 {
+        println!("Everything is installed.");
+    } else {
+        println!(
+            "Install one with {}, or everything missing with {}.",
+            ui.accent("tfg install <name>"),
+            ui.accent("tfg install all")
+        );
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn ask(prompt: &str) -> anyhow::Result<bool> {
     eprint!("{prompt}");
     std::io::stderr().flush()?;

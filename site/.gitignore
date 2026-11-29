@@ -4,3 +4,4 @@ node_modules/
 public/*.html
 public/assets/
 public/favicon.svg
+public/favicon.ico

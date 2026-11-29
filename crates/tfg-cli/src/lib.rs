@@ -42,6 +42,7 @@ Examples:
   tfg compress site/ --as tar.zst   pack a folder
   tfg extract backup.7z             unpack an archive
   tfg route a.tar.gz b.zip          show how tfg would get there
+  tfg install                       list the free tools that add video, documents …
 
 Run `tfg` with no arguments to open the terminal UI."
 )]
@@ -128,6 +129,12 @@ pub enum Command {
     },
     /// Check which external tools (ffmpeg, pandoc, LibreOffice, ImageMagick) are installed.
     Doctor,
+    /// Install the free tools tfg uses (`tfg install` lists them; `tfg install all`).
+    Install {
+        /// Tools to install (e.g. ffmpeg, libreoffice), or `all`.
+        #[arg(value_name = "TOOL")]
+        tools: Vec<String>,
+    },
 }
 
 /// Everything a command needs: settings merged from the config file and flags.
@@ -210,6 +217,9 @@ fn dispatch(cli: Cli, ui: Ui) -> anyhow::Result<ExitCode> {
         Some(Command::Config { action, key, value }) => {
             return inspect::config(ui, action.as_deref(), key.as_deref(), value.as_deref());
         }
+        Some(Command::Install { tools }) => {
+            return tools_cmd::install(ui, tools, cli.global.dry_run);
+        }
         None if cli.files.is_empty() && cli.to.is_none() => return tui(ui),
         _ => {}
     }
@@ -224,7 +234,7 @@ fn dispatch(cli: Cli, ui: Ui) -> anyhow::Result<ExitCode> {
         Some(Command::Info { file }) => inspect::info(&ctx, file),
         Some(Command::Formats) => inspect::formats(&ctx),
         Some(Command::Route { from, to }) => inspect::route(&ctx, from, to),
-        Some(Command::Config { .. }) => unreachable!("handled above"),
+        Some(Command::Config { .. } | Command::Install { .. }) => unreachable!("handled above"),
         None => convert::run(&mut ctx, &cli.files, cli.to.as_deref(), out_dir.as_deref()),
     }
 }

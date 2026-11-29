@@ -607,3 +607,49 @@ fn yes_installs_seven_zip_then_uses_it() {
     assert!(err(&o).contains("7-Zip installed"), "{}", err(&o));
     round_trips(&s, "site.7z");
 }
+
+#[test]
+fn install_lists_the_tools() {
+    let s = Sandbox::new();
+    let o = s.tfg(&["install"]);
+    ok(&o);
+    let text = out(&o);
+    for id in ["ffmpeg", "pandoc", "libreoffice", "imagemagick", "7zip"] {
+        assert!(text.contains(id), "{text}");
+    }
+    assert!(text.contains("tfg install all"), "{text}");
+}
+
+#[test]
+fn install_rejects_an_unknown_tool() {
+    let s = Sandbox::new();
+    let o = s.tfg(&["install", "photoshop"]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("libreoffice"), "{}", err(&o));
+}
+
+#[cfg(unix)]
+#[test]
+fn install_runs_the_package_manager_for_named_tools_and_all() {
+    let s = Sandbox::new();
+    fake_brew(&s);
+    // A dry run only says what it would do.
+    let o = s.tfg(&["install", "all", "--dry-run"]);
+    ok(&o);
+    assert!(
+        out(&o).contains("would run: brew install pandoc"),
+        "{}",
+        out(&o)
+    );
+    assert!(!s.log().contains("brew install"), "{}", s.log());
+    // Names are forgiving: "FFmpeg" works; no prompt, since asking to install is the answer.
+    let o = s.tfg(&["install", "FFmpeg"]);
+    ok(&o);
+    assert!(s.log().contains("brew install ffmpeg"), "{}", s.log());
+    let o = s.tfg(&["install", "ffmpeg"]);
+    ok(&o);
+    assert!(out(&o).contains("already installed"), "{}", out(&o));
+    // The fake brew only knows ffmpeg, so pandoc fails and the exit code says so.
+    let o = s.tfg(&["install", "pandoc"]);
+    assert!(!o.status.success());
+}

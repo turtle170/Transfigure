@@ -103,6 +103,17 @@ Images, data files, archives and compression are built in. Video, audio, documen
 | [ImageMagick](https://imagemagick.org) | HEIC · SVG · AVIF input |
 | [7-Zip](https://www.7-zip.org) | Optional: faster, smaller `.7z` (tfg writes .7z without it) |
 
+Install them yourself whenever you like:
+
+```bash
+tfg install              # what can be installed, and what's there already
+tfg install libreoffice  # one (or several: tfg install ffmpeg pandoc)
+tfg install all          # everything that's missing
+tfg install all -n       # just show the commands
+```
+
+`tfg install` uses whichever package manager you have, and doesn't ask first: asking for it is the answer. Names are forgiving (`FFmpeg`, `7-zip`, `office`, `magick`).
+
 When a conversion needs a tool you don't have, `tfg` asks:
 
 ```

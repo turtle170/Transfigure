@@ -11,6 +11,10 @@ All notable changes to Transfigure. The format follows [Keep a Changelog](https:
 - `.7z` uses 7-Zip when it's installed (faster and smaller). If it isn't, tfg offers to install it; declining still writes the archive and prints the install command. `tfg doctor` lists 7-Zip as an optional speed-up.
 - Faster deflate everywhere (zlib-rs backend).
 
+### Added
+
+- `tfg install` lists the free tools tfg can use; `tfg install <name>` installs one, `tfg install all` everything missing.
+
 ### Fixed
 
 - Ogg and Opus output with ffmpeg builds that lack libvorbis or libopus (recent Homebrew): tfg falls back to ffmpeg's own encoders.
