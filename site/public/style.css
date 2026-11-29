@@ -219,3 +219,31 @@ footer.site a:hover { color: var(--text); }
   .bench .row { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+
+/* The app download button and install guides */
+.dl-main { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-bottom: 26px; }
+.btn.huge { font-size: 17px; padding: 14px 26px; gap: 10px; }
+.btn.huge svg { width: 20px; height: 20px; }
+.dl-main .other { color: var(--faint); font-size: 13px; }
+.dl-main .other a { color: var(--muted); }
+.dev-label { font: 500 11px var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; margin: 8px 0 8px; }
+.wrap.narrow { max-width: 860px; }
+.eyebrow { font: 500 12px var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 10px; }
+.why { border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--surface); border-radius: var(--radius); padding: 16px 18px; margin: 0 0 36px; }
+.why strong { display: block; margin-bottom: 4px; }
+.why p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 44px; }
+.steps > li { counter-increment: step; }
+.steps .txt { display: grid; grid-template-columns: 40px 1fr; column-gap: 14px; margin-bottom: 14px; }
+.steps .txt::before { content: counter(step); grid-row: span 2; width: 32px; height: 32px; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font: 700 15px var(--mono); display: grid; place-items: center; }
+.steps h2 { font-size: 19px; margin: 2px 0 6px; letter-spacing: -0.01em; }
+.steps p { margin: 0; color: var(--muted); }
+.steps b { color: var(--text); font-weight: 600; }
+.steps figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius); }
+.done { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); }
+.done h2 { margin: 0 0 6px; }
+.done p { color: var(--muted); }
+.apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 40px; }
+.apps a.card { text-decoration: none; display: block; transition: border-color .12s; }
+.apps a.card:hover { border-color: var(--accent); }
+.apps .card .tag { margin-bottom: 6px; }

@@ -88,6 +88,25 @@ document.addEventListener("DOMContentLoaded", () => {
     select(document.getElementById(id), false);
   }
 
+  // "Download for Mac" becomes "Download for Windows" on Windows, and so on.
+  const ua = navigator.userAgent;
+  const system = /Windows/.test(ua) ? "windows" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "linux" : "mac";
+  for (const a of document.querySelectorAll("[data-app-download]")) {
+    const label = a.querySelector("[data-app-label]");
+    if (system === "windows") { a.href = "/install-windows"; label.textContent = "Download for Windows"; }
+    if (system === "linux") { a.href = "/download"; label.textContent = "Download for Linux"; }
+  }
+
+  // Install guides start their download on arrival (once: not again on reload).
+  const auto = document.querySelector("[data-autodownload]");
+  if (auto) {
+    const key = "tfg-dl:" + auto.dataset.autodownload;
+    if (!sessionStorage.getItem(key) && !new URLSearchParams(location.search).has("nodl")) {
+      sessionStorage.setItem(key, "1");
+      setTimeout(() => { location.href = auto.dataset.autodownload; }, 400);
+    }
+  }
+
   // Latest release version.
   const slots = document.querySelectorAll("[data-latest-version]");
   if (slots.length) {

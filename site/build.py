@@ -102,6 +102,10 @@ def main() -> None:
     shutil.copy2(docs / "icon" / "favicon.ico", PUBLIC / "favicon.ico")
     shutil.copy2(docs / "icon" / "favicon-32.png", assets / "icon-32.png")
     shutil.copy2(docs / "social.png", assets / "social.png")
+    # Install guide GIFs (rendered by docs/install-guides/render.mjs).
+    (assets / "install").mkdir(exist_ok=True)
+    for gif in (docs / "install").glob("*.gif"):
+        shutil.copy2(gif, assets / "install" / gif.name)
 
 if __name__ == "__main__":
     main()

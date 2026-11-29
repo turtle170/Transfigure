@@ -56,7 +56,7 @@ body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, s
 
   <div class="bubble fade" id="bubble" style="left:540px;top:110px">
     <div class="h">Recent download history</div>
-    <div class="drow" id="drow"><div class="exe"><img src="img/icon.png"></div><div><div>Transfigure-setup.exe</div><div class="sub">6.1 MB • Done</div></div></div>
+    <div class="drow" id="drow"><div class="exe"><img src="img/icon.png"></div><div><div>Transfigure-windows-setup.exe</div><div class="sub">6.1 MB • Done</div></div></div>
   </div>
 
   <div class="ss fade" id="ss" style="left:210px;top:110px">
@@ -64,7 +64,7 @@ body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, s
     <h1>Windows protected your PC</h1>
     <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
     <a id="more">More info</a>
-    <div class="kv fade" id="kv"><div><span>App:</span>Transfigure-setup.exe</div><div><span>Publisher:</span>Unknown publisher</div></div>
+    <div class="kv fade" id="kv"><div><span>App:</span>Transfigure-windows-setup.exe</div><div><span>Publisher:</span>Unknown publisher</div></div>
     <div class="btns"><span class="fade" id="run">Run anyway</span><span>Don't run</span></div>
   </div>
 
@@ -109,6 +109,6 @@ function scene(t) {
   show("#irun", t, 8.3, Infinity, 0.15);
   pop("#appwin", t, 9.9);
   cursor(t, [[0, [520, 470]], [0.4, P.dlic], [1.3, P.drow], [2.5, P.drow], [3.6, P.more], [4.3, P.more], [5.4, P.run], [6.3, P.run], [8.6, P.finish], [9.6, P.finish], [11.5, [860, 520]]], [0.35, 1.6, 3.9, 5.7, 9.1]);
-  captions(t, [[0, "1", "Open <b>Transfigure-setup.exe</b> from your downloads"], [2.3, "", "Windows shows this for new apps it hasn't seen much yet. Transfigure is safe and open source."], [3.5, "2", "Click <b>More info</b>"], [4.9, "3", "then <b>Run anyway</b>"], [6.5, "4", "It installs in a few seconds. Click <b>Finish</b>."], [9.9, "✓", "Done. Find Transfigure in your Start menu."]]);
+  captions(t, [[0, "1", "Open <b>Transfigure-windows-setup.exe</b> from your downloads"], [2.3, "", "Windows shows this for new apps it hasn't seen much yet. Transfigure is safe and open source."], [3.5, "2", "Click <b>More info</b>"], [4.9, "3", "then <b>Run anyway</b>"], [6.5, "4", "It installs in a few seconds. Click <b>Finish</b>."], [9.9, "✓", "Done. Find Transfigure in your Start menu."]]);
 }
 </script></body></html>

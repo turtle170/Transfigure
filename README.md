@@ -28,6 +28,14 @@ $ tfg compress my-project/ --as tar.zst
 ✓ my-project → my-project.tar.zst  4.2 MiB, 71% smaller
 ```
 
+## 🖱️ The app
+
+Not a terminal person? Get the app: drop files on it, pick what they should become.
+
+**[Download for Mac](https://transfigure.twgtsw.workers.dev/install-mac)** · **[Download for Windows](https://transfigure.twgtsw.workers.dev/install-windows)** · [Linux AppImage](https://transfigure.twgtsw.workers.dev/get/linux)
+
+Each download page walks you through the one-time "unverified app" prompt, with pictures.
+
 ## 🚀 Quick start
 
 **macOS**: Homebrew or the install script
